@@ -1,0 +1,2980 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>HR Prototype · นมสดบ้านหวาน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    font-family: "Noto Sans Thai", system-ui, sans-serif;
+    background: oklch(0.97 0.012 245);
+    color: oklch(0.23 0.02 250);
+    -webkit-font-smoothing: antialiased;
+  }
+  #root { height: 100%; width: 100%; }
+  * { box-sizing: border-box; }
+  button { font-family: inherit; }
+
+  @keyframes hr-pulse {
+    0%   { transform: translate(-50%, -50%) scale(0.6); opacity: 0.55; }
+    100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+  }
+  @keyframes hr-spin { to { transform: rotate(360deg); } }
+  @keyframes hr-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+  @keyframes hr-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes hr-slideup {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+  }
+
+  .mobile-scroll::-webkit-scrollbar { display: none; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: oklch(0.88 0.012 245); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: oklch(0.80 0.012 245); background-clip: padding-box; border: 2px solid transparent; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+
+<script type="text/babel" data-presets="env,react">
+// theme-data — design tokens, demo data, icons
+
+const THEME = {
+  c: {
+    canvas:     'oklch(0.97 0.012 245)',
+    appBg:      'oklch(0.985 0.008 245)',
+    surface:    '#ffffff',
+    surfaceAlt: 'oklch(0.975 0.012 245)',
+    primary:    'oklch(0.66 0.135 250)',
+    primaryDeep:'oklch(0.50 0.155 252)',
+    primarySoft:'oklch(0.94 0.045 245)',
+    primaryInk: 'oklch(0.40 0.16 252)',
+    mint:       'oklch(0.82 0.095 165)',
+    mintDeep:   'oklch(0.52 0.115 165)',
+    mintSoft:   'oklch(0.95 0.04 165)',
+    peach:      'oklch(0.86 0.08 50)',
+    peachDeep:  'oklch(0.58 0.135 35)',
+    peachSoft:  'oklch(0.96 0.035 55)',
+    lavender:   'oklch(0.78 0.09 295)',
+    lavenderSoft:'oklch(0.95 0.035 295)',
+    border:     'oklch(0.92 0.012 245)',
+    borderSoft: 'oklch(0.95 0.008 245)',
+    ink:        'oklch(0.23 0.02 250)',
+    inkMuted:   'oklch(0.50 0.02 250)',
+    inkFaint:   'oklch(0.70 0.02 250)',
+    danger:     'oklch(0.62 0.18 28)',
+    dangerSoft: 'oklch(0.95 0.03 28)',
+  },
+  r: { sm: 12, md: 18, lg: 24, xl: 32, pill: 999 },
+  s: (n) => n * 4,
+  shadow: {
+    xs: '0 1px 2px rgba(20, 35, 65, 0.04)',
+    sm: '0 2px 6px rgba(20, 35, 65, 0.05), 0 1px 2px rgba(20,35,65,0.03)',
+    md: '0 6px 18px rgba(20, 35, 65, 0.06), 0 2px 6px rgba(20,35,65,0.04)',
+    lg: '0 16px 44px rgba(20, 35, 65, 0.10), 0 4px 12px rgba(20,35,65,0.05)',
+    glow: '0 10px 30px oklch(0.66 0.135 250 / 0.30)',
+  },
+  font: '"Noto Sans Thai", "Noto Sans", system-ui, -apple-system, sans-serif',
+  mono: '"JetBrains Mono", "SF Mono", ui-monospace, monospace',
+};
+
+const DATA = {
+  shop: {
+    name: 'นมสดบ้านหวาน',
+    nameEn: 'Baan Wan Milk Bar',
+    branch: 'สาขาสยามสแควร์',
+    address: '438 อาคารสยามสแควร์วัน ชั้น G ปทุมวัน กรุงเทพฯ',
+    gps: { lat: 13.7456, lng: 100.5343, radius: 200 },
+  },
+  me: {
+    id: 'EMP-007',
+    nameTh: 'ศรันยา วาจามั่น',
+    nameEn: 'Saranya Wajaman',
+    nickname: 'ปาล์ม',
+    role: 'พนักงานชงเครื่องดื่ม',
+    avatar: 'ศ',
+    hourlyRate: 40,
+    bank: { name: 'ธนาคารกสิกรไทย', short: 'KBANK', account: '225-1-68683-4', holder: 'ศรันยา วาจามั่น' },
+    monthHours: 78.4,
+    monthEarned: 3520.67,
+    monthPoints: 728,
+    withdrawn: 1200,
+  },
+  shifts: [
+    { id: 's1', date: '28/05/69', in: '16:32', out: null, rate: 40, points: null, status: 'working' },
+    { id: 's2', date: '27/05/69', in: '16:28', out: '23:08', rate: 40, points: 81, status: 'done', paid: false },
+    { id: 's3', date: '26/05/69', in: '16:34', out: '23:10', rate: 40, points: 84, status: 'done', paid: false },
+    { id: 's4', date: '25/05/69', in: '16:26', out: '23:12', rate: 40, points: 77, status: 'done', paid: false },
+    { id: 's5', date: '24/05/69', in: '16:29', out: '23:05', rate: 40, points: 83, status: 'done', paid: false },
+    { id: 's6', date: '22/05/69', in: '16:30', out: '23:00', rate: 40, points: 71, status: 'done', paid: true },
+    { id: 's7', date: '21/05/69', in: '16:33', out: '22:55', rate: 40, points: 68, status: 'done', paid: true },
+    { id: 's8', date: '20/05/69', in: '16:30', out: '23:15', rate: 40, points: 90, status: 'done', paid: true },
+    { id: 's9', date: '19/05/69', in: '16:40', out: '22:50', rate: 40, points: 64, status: 'done', paid: true },
+    { id: 's10',date: '17/05/69', in: '16:30', out: '23:10', rate: 40, points: 93, status: 'done', paid: true },
+    { id: 's11',date: '16/05/69', in: '16:34', out: '22:52', rate: 40, points: 87, status: 'done', paid: true },
+    { id: 's12',date: '12/05/69', in: '16:36', out: '20:42', rate: 40, points: 49, status: 'done', paid: true },
+  ],
+  staff: [
+    { id: 'EMP-001', nameTh: 'ณัฏฐิกา รินทะสมบัติ', nick: 'แนน', role: 'หัวหน้ากะ',   rate: 45, status: 'in',     in: '14:58', hours: 92.5, points: 812, avatar: 'ณ' },
+    { id: 'EMP-003', nameTh: 'ภาณุพงศ์ ใจดี',         nick: 'พี',  role: 'พนักงานชงเครื่องดื่ม', rate: 40, status: 'in',     in: '15:02', hours: 84.2, points: 745, avatar: 'ภ' },
+    { id: 'EMP-005', nameTh: 'จิรัชยา ทองคำ',          nick: 'หญิง',role: 'พนักงานชงเครื่องดื่ม', rate: 40, status: 'late',   in: '15:18', hours: 71.0, points: 590, avatar: 'จ' },
+    { id: 'EMP-007', nameTh: 'ศรันยา วาจามั่น',        nick: 'ปาล์ม',role: 'พนักงานชงเครื่องดื่ม', rate: 40, status: 'in',     in: '16:32', hours: 78.4, points: 728, avatar: 'ศ' },
+    { id: 'EMP-009', nameTh: 'ธนกฤต ศรีสุวรรณ',       nick: 'เต้', role: 'พนักงานชงเครื่องดื่ม', rate: 40, status: 'off',    in: null,    hours: 62.5, points: 510, avatar: 'ธ' },
+    { id: 'EMP-011', nameTh: 'พิมพ์ลภัส อ่อนหวาน',     nick: 'พิม', role: 'พนักงานพาร์ทไทม์',     rate: 38, status: 'off',    in: null,    hours: 28.0, points: 252, avatar: 'พ' },
+  ],
+  withdrawals: [
+    { id: 'W-2026-031', emp: 'ณัฏฐิกา รินทะสมบัติ', empId: 'EMP-001', amount: 2400.00, days: 6, requested: '27 พ.ค. 2569 · 23:14', status: 'pending', bank: 'KBANK · 226-3-08590-9' },
+    { id: 'W-2026-030', emp: 'ภาณุพงศ์ ใจดี',       empId: 'EMP-003', amount: 1880.00, days: 4, requested: '27 พ.ค. 2569 · 09:02', status: 'pending', bank: 'SCB · 405-219-0058' },
+    { id: 'W-2026-029', emp: 'จิรัชยา ทองคำ',        empId: 'EMP-005', amount: 1340.67, days: 3, requested: '26 พ.ค. 2569 · 18:40', status: 'approved', bank: 'BBL · 087-4-12340-2' },
+    { id: 'W-2026-028', emp: 'ธนกฤต ศรีสุวรรณ',     empId: 'EMP-009', amount: 980.00,  days: 2, requested: '25 พ.ค. 2569 · 11:11', status: 'paid', bank: 'KBANK · 555-2-31221-7' },
+    { id: 'W-2026-027', emp: 'พิมพ์ลภัส อ่อนหวาน',   empId: 'EMP-011', amount: 720.50,  days: 2, requested: '24 พ.ค. 2569 · 22:30', status: 'paid', bank: 'KTB · 030-0-44182-1' },
+  ],
+  attendanceTrend: [4,5,5,6,4,3,5,6,5,6,4,5,6,5],
+  payrollTrend:   [3200,3600,3800,4100,3900,3500,4200,4400,4150,4500,3900,4100,4500,4300],
+  notifications: [
+    { id: 'n1', tone: 'mint',    title: 'การเบิกเงินได้รับการอนุมัติ', body: 'W-2026-026 จำนวน 798.67 บาท จะโอนภายในวันนี้', time: '2 ชม. ที่แล้ว', icon: 'check' },
+    { id: 'n2', tone: 'primary', title: 'ถึงเวลาเช็คเอาท์', body: 'คุณเช็คอินมาแล้ว 6 ชม. 28 นาที — อย่าลืมเช็คเอาท์ก่อนกลับ', time: '5 ชม. ที่แล้ว', icon: 'clock' },
+    { id: 'n3', tone: 'peach',   title: 'ได้ Incentive โบนัส 80 บาท', body: 'ทำแต้มถึงเป้า 80+ ติดต่อกัน 3 วัน รับโบนัสพิเศษ', time: 'เมื่อวาน', icon: 'star' },
+    { id: 'n4', tone: 'lavender',title: 'ตารางกะใหม่ประจำสัปดาห์',  body: 'หัวหน้าได้อัปเดตกะของคุณสำหรับสัปดาห์หน้าแล้ว', time: '2 วันที่แล้ว', icon: 'calendar' },
+  ],
+};
+
+const fmtTHB = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtInt = (n) => n.toLocaleString('en-US');
+const calcHours = (inStr, outStr) => {
+  if (!inStr || !outStr) return 0;
+  const [ih, im] = inStr.split(':').map(Number);
+  const [oh, om] = outStr.split(':').map(Number);
+  const mins = (oh * 60 + om) - (ih * 60 + im);
+  return Math.round((mins / 60) * 100) / 100;
+};
+const fmtThaiDate = (dd_mm_yy) => {
+  const [d, m, y] = dd_mm_yy.split('/');
+  const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  return `${parseInt(d)} ${months[parseInt(m)-1]} 25${y}`;
+};
+const fmtThaiDateShort = (dd_mm_yy) => {
+  const [d, m] = dd_mm_yy.split('/');
+  const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  return `${parseInt(d)} ${months[parseInt(m)-1]}`;
+};
+
+function Icon({ name, size = 22, stroke = 'currentColor', fill = 'none', strokeWidth = 1.7, style }) {
+  const props = { width: size, height: size, viewBox: '0 0 24 24', fill, stroke, strokeWidth, strokeLinecap: 'round', strokeLinejoin: 'round', style };
+  const I = {
+    home:    <svg {...props}><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>,
+    calendar:<svg {...props}><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>,
+    coin:    <svg {...props}><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 9.5c0-1 1.3-1.5 3-1.5s3 .8 3 2-1.5 1.7-3 2-3 .8-3 2 1.3 2 3 2 3-.5 3-1.5"/></svg>,
+    user:    <svg {...props}><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>,
+    bell:    <svg {...props}><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>,
+    map:     <svg {...props}><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>,
+    pin:     <svg {...props}><path d="M12 21s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>,
+    clock:   <svg {...props}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>,
+    check:   <svg {...props}><path d="M5 12l4.5 4.5L19 7"/></svg>,
+    checkCircle:<svg {...props}><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>,
+    plus:    <svg {...props}><path d="M12 5v14M5 12h14"/></svg>,
+    arrow:   <svg {...props}><path d="M5 12h14M13 6l6 6-6 6"/></svg>,
+    arrowL:  <svg {...props}><path d="M19 12H5M11 6l-6 6 6 6"/></svg>,
+    chevron: <svg {...props}><path d="M9 6l6 6-6 6"/></svg>,
+    chevronD:<svg {...props}><path d="M6 9l6 6 6-6"/></svg>,
+    star:    <svg {...props}><path d="M12 3l2.7 5.7 6.3.9-4.6 4.4 1.1 6.3L12 17.5 6.5 20.3l1.1-6.3L3 9.6l6.3-.9z"/></svg>,
+    bolt:    <svg {...props}><path d="M13 3L4 14h6l-1 7 9-11h-6z"/></svg>,
+    target:  <svg {...props}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>,
+    grid:    <svg {...props}><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>,
+    settings:<svg {...props}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>,
+    logout:  <svg {...props}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>,
+    copy:    <svg {...props}><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>,
+    edit:    <svg {...props}><path d="M4 20h4l11-11-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>,
+    trash:   <svg {...props}><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M6 6l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg>,
+    search:  <svg {...props}><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>,
+    filter:  <svg {...props}><path d="M3 5h18l-7 9v6l-4-2v-4z"/></svg>,
+    download:<svg {...props}><path d="M12 4v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>,
+    google:  <svg width="22" height="22" viewBox="0 0 48 48" style={style}><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.7-6 8-11.3 8a12 12 0 1 1 0-24c3 0 5.7 1.1 7.9 3l5.7-5.7C33.9 6.1 29.2 4 24 4 12.95 4 4 12.95 4 24s8.95 20 20 20 20-8.95 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 13 24 13c3 0 5.7 1.1 7.9 3l5.7-5.7C33.9 6.1 29.2 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-1.9 1.5-4.4 2.4-7.2 2.4-5.3 0-9.7-3.3-11.3-8l-6.5 5c3.3 6.4 10 10.9 17.8 11z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.2-4.2 5.6l6.2 5.2c4-3.7 6.6-9.1 6.6-15.3 0-1.3-.1-2.4-.4-3.5z"/></svg>,
+    phone:   <svg {...props}><path d="M5 4c0 9 6 15 15 15l2-4-5-2-2 2c-2-1-4-3-5-5l2-2-2-5z"/></svg>,
+    lock:    <svg {...props}><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>,
+    branch:  <svg {...props}><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-7h6v7M11 8h2"/></svg>,
+    money:   <svg {...props}><rect x="2" y="6" width="20" height="12" rx="2.5"/><circle cx="12" cy="12" r="3"/><path d="M6 9v6M18 9v6"/></svg>,
+    receipt: <svg {...props}><path d="M5 3v18l3-2 2 2 2-2 2 2 2-2 3 2V3z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>,
+    sparkle: <svg {...props}><path d="M12 3v6M12 15v6M3 12h6M15 12h6M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4"/></svg>,
+    wallet:  <svg {...props}><path d="M3 7a2 2 0 0 1 2-2h13v4H5a2 2 0 0 0-2 2zm0 4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="17" cy="15" r="1.5" fill="currentColor"/></svg>,
+    qr:      <svg {...props}><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg>,
+    crown:   <svg {...props}><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg>,
+    moon:    <svg {...props}><path d="M21 13a8 8 0 1 1-10-10 7 7 0 0 0 10 10z"/></svg>,
+    chart:   <svg {...props}><path d="M3 21V3M3 21h18M7 17v-5M12 17V8M17 17v-3"/></svg>,
+    refresh: <svg {...props}><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></svg>,
+    x:       <svg {...props}><path d="M6 6l12 12M18 6L6 18"/></svg>,
+    info:    <svg {...props}><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 8v.5"/></svg>,
+  };
+  return I[name] || null;
+}
+
+Object.assign(window, { THEME, DATA, Icon, fmtTHB, fmtInt, fmtThaiDate, fmtThaiDateShort, calcHours });
+</script>
+
+<script type="text/babel" data-presets="env,react">
+// iOS device frame + chrome
+
+function IOSStatusBar({ dark = false, time = '9:41' }) {
+  const c = dark ? '#fff' : '#000';
+  return (
+    <div style={{
+      display: 'flex', gap: 154, alignItems: 'center', justifyContent: 'center',
+      padding: '21px 24px 19px', boxSizing: 'border-box',
+      position: 'relative', zIndex: 20, width: '100%',
+    }}>
+      <div style={{ flex: 1, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: 1.5 }}>
+        <span style={{
+          fontFamily: '-apple-system, "SF Pro", system-ui', fontWeight: 590,
+          fontSize: 17, lineHeight: '22px', color: c,
+        }}>{time}</span>
+      </div>
+      <div style={{ flex: 1, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, paddingTop: 1, paddingRight: 1 }}>
+        <svg width="19" height="12" viewBox="0 0 19 12">
+          <rect x="0" y="7.5" width="3.2" height="4.5" rx="0.7" fill={c}/>
+          <rect x="4.8" y="5" width="3.2" height="7" rx="0.7" fill={c}/>
+          <rect x="9.6" y="2.5" width="3.2" height="9.5" rx="0.7" fill={c}/>
+          <rect x="14.4" y="0" width="3.2" height="12" rx="0.7" fill={c}/>
+        </svg>
+        <svg width="17" height="12" viewBox="0 0 17 12">
+          <path d="M8.5 3.2C10.8 3.2 12.9 4.1 14.4 5.6L15.5 4.5C13.7 2.7 11.2 1.5 8.5 1.5C5.8 1.5 3.3 2.7 1.5 4.5L2.6 5.6C4.1 4.1 6.2 3.2 8.5 3.2Z" fill={c}/>
+          <path d="M8.5 6.8C9.9 6.8 11.1 7.3 12 8.2L13.1 7.1C11.8 5.9 10.2 5.1 8.5 5.1C6.8 5.1 5.2 5.9 3.9 7.1L5 8.2C5.9 7.3 7.1 6.8 8.5 6.8Z" fill={c}/>
+          <circle cx="8.5" cy="10.5" r="1.5" fill={c}/>
+        </svg>
+        <svg width="27" height="13" viewBox="0 0 27 13">
+          <rect x="0.5" y="0.5" width="23" height="12" rx="3.5" stroke={c} strokeOpacity="0.35" fill="none"/>
+          <rect x="2" y="2" width="20" height="9" rx="2" fill={c}/>
+          <path d="M25 4.5V8.5C25.8 8.2 26.5 7.2 26.5 6.5C26.5 5.8 25.8 4.8 25 4.5Z" fill={c} fillOpacity="0.4"/>
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+function IOSDevice({ children, width = 402, height = 874, dark = false }) {
+  return (
+    <div style={{
+      width, height, borderRadius: 48, overflow: 'hidden',
+      position: 'relative', background: dark ? '#000' : '#F2F2F7',
+      boxShadow: '0 40px 80px rgba(0,0,0,0.18), 0 0 0 1px rgba(0,0,0,0.12)',
+      fontFamily: '-apple-system, system-ui, sans-serif',
+      WebkitFontSmoothing: 'antialiased',
+    }}>
+      <div style={{
+        position: 'absolute', top: 11, left: '50%', transform: 'translateX(-50%)',
+        width: 126, height: 37, borderRadius: 24, background: '#000', zIndex: 50,
+      }} />
+      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 }}>
+        <IOSStatusBar dark={dark} />
+      </div>
+      <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ flex: 1, overflow: 'auto' }}>{children}</div>
+      </div>
+      <div style={{
+        position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 60,
+        height: 34, display: 'flex', justifyContent: 'center', alignItems: 'flex-end',
+        paddingBottom: 8, pointerEvents: 'none',
+      }}>
+        <div style={{
+          width: 139, height: 5, borderRadius: 100,
+          background: dark ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.25)',
+        }} />
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { IOSStatusBar, IOSDevice });
+</script>
+
+<script type="text/babel" data-presets="env,react">
+// DesignCanvas — Figma-ish wrapper with pan/zoom + sections + artboards
+
+const DC = {
+  bg: '#f0eee9',
+  grid: 'rgba(0,0,0,0.06)',
+  label: 'rgba(60,50,40,0.7)',
+  title: 'rgba(40,30,20,0.85)',
+  subtitle: 'rgba(60,50,40,0.6)',
+  font: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif',
+};
+
+if (typeof document !== 'undefined' && !document.getElementById('dc-styles')) {
+  const s = document.createElement('style');
+  s.id = 'dc-styles';
+  s.textContent = [
+    '.dc-card{isolation:isolate;transition:box-shadow .15s,transform .15s}',
+    '.dc-card *{scrollbar-width:none}',
+    '.dc-card *::-webkit-scrollbar{display:none}',
+    '.dc-header{position:absolute;bottom:100%;left:-4px;margin-bottom:calc(4px * var(--dc-inv-zoom,1));z-index:2;display:flex;align-items:center;width:calc((100% + 4px) / var(--dc-inv-zoom,1));transform:scale(var(--dc-inv-zoom,1));transform-origin:bottom left}',
+    '.dc-labelrow{display:flex;align-items:center;gap:4px;height:24px;flex:1 1 auto;min-width:0}',
+    '.dc-labeltext{flex:1 1 auto;min-width:0;border-radius:4px;padding:3px 6px;display:flex;align-items:center;overflow:hidden;font-size:15px;font-weight:500;color:rgba(60,50,40,.7);line-height:1}',
+    '.dc-sectionhead{zoom:var(--dc-inv-zoom,1)}',
+  ].join('\n');
+  document.head.appendChild(s);
+}
+
+function DesignCanvas({ children, minScale = 0.1, maxScale = 8, style = {} }) {
+  const vpRef = React.useRef(null);
+  const worldRef = React.useRef(null);
+  const tf = React.useRef({ x: 0, y: 0, scale: 1 });
+  const tfKey = 'dc-viewport:' + location.pathname;
+  const saveT = React.useRef(0);
+
+  const apply = React.useCallback(() => {
+    const { x, y, scale } = tf.current;
+    const el = worldRef.current;
+    if (!el) return;
+    el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+    el.style.setProperty('--dc-inv-zoom', String(1 / scale));
+    clearTimeout(saveT.current);
+    saveT.current = setTimeout(() => {
+      try { localStorage.setItem(tfKey, JSON.stringify(tf.current)); } catch (e) {}
+    }, 200);
+  }, [tfKey]);
+
+  React.useLayoutEffect(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem(tfKey) || 'null');
+      if (s && Number.isFinite(s.x) && Number.isFinite(s.y) && Number.isFinite(s.scale)) {
+        tf.current = { x: s.x, y: s.y, scale: Math.min(maxScale, Math.max(minScale, s.scale)) };
+      } else {
+        tf.current = { x: 40, y: 40, scale: 0.62 };
+      }
+      apply();
+    } catch (e) {}
+  }, []);
+
+  React.useEffect(() => {
+    const vp = vpRef.current;
+    if (!vp) return;
+
+    const zoomAt = (cx, cy, factor) => {
+      const r = vp.getBoundingClientRect();
+      const px = cx - r.left, py = cy - r.top;
+      const t = tf.current;
+      const next = Math.min(maxScale, Math.max(minScale, t.scale * factor));
+      const k = next / t.scale;
+      t.x = px - (px - t.x) * k;
+      t.y = py - (py - t.y) * k;
+      t.scale = next;
+      apply();
+    };
+
+    const isMouseWheel = (e) =>
+      e.deltaMode !== 0 ||
+      (e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 40);
+
+    const onWheel = (e) => {
+      e.preventDefault();
+      if ((e.ctrlKey || e.metaKey) && !isMouseWheel(e)) {
+        zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.01));
+      } else if (isMouseWheel(e)) {
+        zoomAt(e.clientX, e.clientY, Math.exp(-Math.sign(e.deltaY) * 0.18));
+      } else {
+        tf.current.x -= e.deltaX;
+        tf.current.y -= e.deltaY;
+        apply();
+      }
+    };
+
+    let drag = null;
+    const onPointerDown = (e) => {
+      const onBg = !e.target.closest('[data-dc-slot]');
+      if (!(e.button === 1 || (e.button === 0 && onBg))) return;
+      e.preventDefault();
+      vp.setPointerCapture(e.pointerId);
+      drag = { id: e.pointerId, lx: e.clientX, ly: e.clientY };
+      vp.style.cursor = 'grabbing';
+    };
+    const onPointerMove = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      tf.current.x += e.clientX - drag.lx;
+      tf.current.y += e.clientY - drag.ly;
+      drag.lx = e.clientX; drag.ly = e.clientY;
+      apply();
+    };
+    const onPointerUp = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      vp.releasePointerCapture(e.pointerId);
+      drag = null;
+      vp.style.cursor = '';
+    };
+
+    vp.addEventListener('wheel', onWheel, { passive: false });
+    vp.addEventListener('pointerdown', onPointerDown);
+    vp.addEventListener('pointermove', onPointerMove);
+    vp.addEventListener('pointerup', onPointerUp);
+    vp.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      vp.removeEventListener('wheel', onWheel);
+      vp.removeEventListener('pointerdown', onPointerDown);
+      vp.removeEventListener('pointermove', onPointerMove);
+      vp.removeEventListener('pointerup', onPointerUp);
+      vp.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, [apply, minScale, maxScale]);
+
+  const gridSvg = `url("data:image/svg+xml,%3Csvg width='120' height='120' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M120 0H0v120' fill='none' stroke='${encodeURIComponent(DC.grid)}' stroke-width='1'/%3E%3C/svg%3E")`;
+  return (
+    <div ref={vpRef} className="design-canvas"
+      style={{
+        height: '100vh', width: '100vw', background: DC.bg,
+        overflow: 'hidden', overscrollBehavior: 'none', touchAction: 'none',
+        position: 'relative', fontFamily: DC.font, boxSizing: 'border-box', ...style,
+      }}>
+      <div ref={worldRef}
+        style={{
+          position: 'absolute', top: 0, left: 0,
+          transformOrigin: '0 0', willChange: 'transform',
+          width: 'max-content', minWidth: '100%', minHeight: '100%',
+          padding: '60px 0 80px',
+        }}>
+        <div style={{ position: 'absolute', inset: -6000, backgroundImage: gridSvg, backgroundSize: '120px 120px', pointerEvents: 'none', zIndex: -1 }} />
+        {children}
+      </div>
+      <CanvasHelp/>
+    </div>
+  );
+}
+
+function CanvasHelp() {
+  return (
+    <div style={{
+      position: 'absolute', bottom: 16, left: 16, zIndex: 100,
+      background: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(10px)',
+      padding: '10px 14px', borderRadius: 12, fontSize: 12, color: '#5a4a2a',
+      boxShadow: '0 2px 12px rgba(0,0,0,0.08)', fontFamily: DC.font,
+      pointerEvents: 'none', maxWidth: 280, lineHeight: 1.5,
+    }}>
+      <b>🖱️ ลาก</b> = pan · <b>scroll/pinch</b> = zoom
+    </div>
+  );
+}
+
+function DCSection({ id, title, subtitle, children, gap = 48 }) {
+  const artboards = React.Children.toArray(children).filter(c => c && c.type === DCArtboardImpl);
+  return (
+    <div data-dc-section={id}
+      style={{ marginBottom: 'calc(80px * var(--dc-inv-zoom, 1))', position: 'relative' }}>
+      <div style={{ padding: '0 60px' }}>
+        <div className="dc-sectionhead" style={{ paddingBottom: 36 }}>
+          <div style={{ fontSize: 28, fontWeight: 600, color: DC.title, letterSpacing: -0.4, marginBottom: 6 }}>{title}</div>
+          {subtitle && <div style={{ fontSize: 16, color: DC.subtitle }}>{subtitle}</div>}
+        </div>
+      </div>
+      <div style={{ display: 'flex', gap, padding: '0 60px', alignItems: 'flex-start', width: 'max-content' }}>
+        {artboards}
+      </div>
+    </div>
+  );
+}
+
+function DCArtboardImpl({ id, label, width = 260, height = 480, children, style = {} }) {
+  return (
+    <div data-dc-slot={id} style={{ position: 'relative', flexShrink: 0 }}>
+      <div className="dc-header">
+        <div className="dc-labelrow">
+          <div className="dc-labeltext">{label}</div>
+        </div>
+      </div>
+      <div className="dc-card"
+        style={{ borderRadius: 2, boxShadow: '0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06)', overflow: 'hidden', width, height, background: '#fff', ...style }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const DCArtboard = DCArtboardImpl;
+
+Object.assign(window, { DesignCanvas, DCSection, DCArtboard });
+</script>
+
+<script type="text/babel" data-presets="env,react">
+// mobile primitives + login + bottom nav
+
+const { useState, useEffect, useRef, useMemo } = React;
+
+function Card({ children, style, pad = 18, soft = false, onClick }) {
+  return (
+    <div onClick={onClick} style={{
+      background: soft ? THEME.c.surfaceAlt : THEME.c.surface,
+      borderRadius: THEME.r.lg,
+      padding: pad,
+      boxShadow: THEME.shadow.sm,
+      cursor: onClick ? 'pointer' : 'default',
+      ...style,
+    }}>{children}</div>
+  );
+}
+
+function Pill({ children, tone = 'primary', size = 'sm', style }) {
+  const tones = {
+    primary:  { bg: THEME.c.primarySoft, fg: THEME.c.primaryInk },
+    mint:     { bg: THEME.c.mintSoft,    fg: THEME.c.mintDeep },
+    peach:    { bg: THEME.c.peachSoft,   fg: THEME.c.peachDeep },
+    lavender: { bg: THEME.c.lavenderSoft,fg: 'oklch(0.45 0.13 295)' },
+    neutral:  { bg: 'oklch(0.96 0.005 245)', fg: THEME.c.inkMuted },
+    danger:   { bg: THEME.c.dangerSoft,  fg: THEME.c.danger },
+  };
+  const t = tones[tone];
+  const sizes = { xs: { fs: 11, px: 8, py: 3 }, sm: { fs: 12, px: 10, py: 4 }, md: { fs: 13, px: 12, py: 6 } };
+  const s = sizes[size];
+  return (
+    <span style={{
+      background: t.bg, color: t.fg, fontSize: s.fs, fontWeight: 600,
+      padding: `${s.py}px ${s.px}px`, borderRadius: 999, lineHeight: 1.3,
+      display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap',
+      ...style,
+    }}>{children}</span>
+  );
+}
+
+function Btn({ children, onClick, kind = 'primary', size = 'md', icon, iconRight, full, style, disabled }) {
+  const kinds = {
+    primary: { bg: THEME.c.primary, fg: '#fff', sh: THEME.shadow.glow, border: 'none' },
+    soft:    { bg: THEME.c.primarySoft, fg: THEME.c.primaryInk, sh: 'none', border: 'none' },
+    ghost:   { bg: 'transparent', fg: THEME.c.ink, sh: 'none', border: `1px solid ${THEME.c.border}` },
+    danger:  { bg: '#fff', fg: THEME.c.danger, sh: THEME.shadow.xs, border: `1px solid ${THEME.c.dangerSoft}` },
+    dark:    { bg: THEME.c.ink, fg: '#fff', sh: THEME.shadow.md, border: 'none' },
+  };
+  const sizes = { sm: { fs: 13, py: 8, px: 14, r: 12 }, md: { fs: 15, py: 13, px: 18, r: 16 }, lg: { fs: 17, py: 17, px: 22, r: 20 } };
+  const k = kinds[kind]; const s = sizes[size];
+  return (
+    <button onClick={onClick} disabled={disabled} style={{
+      background: k.bg, color: k.fg, border: k.border, boxShadow: k.sh,
+      fontSize: s.fs, fontWeight: 600, padding: `${s.py}px ${s.px}px`, borderRadius: s.r,
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+      cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.45 : 1,
+      width: full ? '100%' : 'auto', fontFamily: 'inherit',
+      transition: 'transform 120ms ease, box-shadow 120ms ease',
+      ...style,
+    }}>
+      {icon && <Icon name={icon} size={s.fs + 3} />}
+      <span>{children}</span>
+      {iconRight && <Icon name={iconRight} size={s.fs + 3} />}
+    </button>
+  );
+}
+
+function Avatar({ char, size = 40, tone = 'primary', style }) {
+  const tones = {
+    primary: { bg: THEME.c.primarySoft, fg: THEME.c.primaryInk },
+    mint:    { bg: THEME.c.mintSoft,    fg: THEME.c.mintDeep },
+    peach:   { bg: THEME.c.peachSoft,   fg: THEME.c.peachDeep },
+    lavender:{ bg: THEME.c.lavenderSoft,fg: 'oklch(0.45 0.13 295)' },
+  };
+  const t = tones[tone];
+  return (
+    <div style={{
+      width: size, height: size, borderRadius: 999, background: t.bg, color: t.fg,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      fontWeight: 700, fontSize: size * 0.42, flexShrink: 0,
+      ...style,
+    }}>{char}</div>
+  );
+}
+
+function MapPreview({ height = 180, dotPulse = true, style }) {
+  return (
+    <div style={{
+      position: 'relative', height, borderRadius: THEME.r.lg, overflow: 'hidden',
+      background: `radial-gradient(ellipse at 30% 40%, oklch(0.93 0.04 165 / 0.6), transparent 60%),radial-gradient(ellipse at 70% 60%, oklch(0.94 0.045 245 / 0.7), transparent 55%),linear-gradient(180deg, oklch(0.96 0.012 200), oklch(0.94 0.018 220))`,
+      ...style,
+    }}>
+      <svg width="100%" height="100%" viewBox="0 0 320 200" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0 }}>
+        <path d="M-10 110 Q 100 90 200 130 T 340 100" stroke="oklch(0.85 0.02 240)" strokeWidth="14" fill="none" strokeLinecap="round" opacity="0.55"/>
+        <path d="M-10 110 Q 100 90 200 130 T 340 100" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" strokeDasharray="6 8"/>
+        <path d="M60 -10 L 80 220" stroke="oklch(0.86 0.02 240)" strokeWidth="10" fill="none" opacity="0.5"/>
+        <path d="M260 -10 L 240 220" stroke="oklch(0.86 0.02 240)" strokeWidth="10" fill="none" opacity="0.5"/>
+        <path d="M-10 50 L 340 30" stroke="oklch(0.87 0.02 240)" strokeWidth="7" fill="none" opacity="0.45"/>
+        <rect x="160" y="30" width="60" height="40" rx="10" fill="oklch(0.90 0.05 155)" opacity="0.7"/>
+        <rect x="20" y="140" width="30" height="40" rx="3" fill="oklch(0.89 0.015 245)" opacity="0.7"/>
+        <rect x="270" y="150" width="35" height="30" rx="3" fill="oklch(0.89 0.015 245)" opacity="0.7"/>
+        <rect x="100" y="60" width="35" height="30" rx="3" fill="oklch(0.89 0.015 245)" opacity="0.7"/>
+      </svg>
+      <div style={{
+        position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)',
+        width: 140, height: 140, borderRadius: '50%',
+        background: `oklch(0.66 0.135 250 / 0.10)`,
+        border: `1.5px dashed oklch(0.66 0.135 250 / 0.55)`,
+      }} />
+      <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}>
+        {dotPulse && <div style={{
+          position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)',
+          width: 36, height: 36, borderRadius: '50%', background: THEME.c.primary,
+          opacity: 0.3, animation: 'hr-pulse 2.2s ease-out infinite',
+        }} />}
+        <div style={{
+          position: 'relative', width: 18, height: 18, borderRadius: '50%',
+          background: THEME.c.primary, border: '3px solid white',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
+        }} />
+      </div>
+      <div style={{ position: 'absolute', left: '58%', top: '38%', transform: 'translate(-50%, -100%)' }}>
+        <div style={{
+          padding: '4px 8px', borderRadius: 10, background: '#fff',
+          fontSize: 10, fontWeight: 700, color: THEME.c.ink,
+          boxShadow: '0 2px 8px rgba(0,0,0,0.15)', display: 'flex', alignItems: 'center', gap: 4,
+          whiteSpace: 'nowrap',
+        }}>
+          <span style={{ width: 6, height: 6, borderRadius: 3, background: THEME.c.peachDeep }} /> ร้าน
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LoginScreen({ onLogin }) {
+  const [method, setMethod] = useState('pin');
+  const [pin, setPin] = useState('');
+
+  const addDigit = (d) => {
+    if (pin.length < 6) {
+      const next = pin + d;
+      setPin(next);
+      if (next.length === 6) setTimeout(() => onLogin(), 400);
+    }
+  };
+  const back = () => setPin(p => p.slice(0, -1));
+
+  return (
+    <div style={{ height: '100%', background: THEME.c.appBg, display: 'flex', flexDirection: 'column', padding: '70px 24px 24px' }}>
+      <div style={{ textAlign: 'center', marginBottom: 28 }}>
+        <div style={{
+          width: 64, height: 64, borderRadius: 22, margin: '0 auto 14px',
+          background: `linear-gradient(135deg, ${THEME.c.primary}, ${THEME.c.primaryDeep})`,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          boxShadow: THEME.shadow.glow, color: '#fff', fontSize: 28,
+        }}>
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 3h6l1 4-2 2v9a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-9L8 7z"/>
+            <path d="M9 12h6"/>
+          </svg>
+        </div>
+        <div style={{ fontSize: 22, fontWeight: 700, color: THEME.c.ink, marginBottom: 4 }}>นมสดบ้านหวาน</div>
+        <div style={{ fontSize: 13, color: THEME.c.inkMuted }}>ระบบจัดการพนักงาน · {DATA.shop.branch}</div>
+      </div>
+
+      <Card pad={16} style={{ marginBottom: 18, display: 'flex', alignItems: 'center', gap: 12 }}>
+        <Avatar char={DATA.me.avatar} size={44} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: THEME.c.ink }}>{DATA.me.nameTh}</div>
+          <div style={{ fontSize: 12, color: THEME.c.inkMuted }}>{DATA.me.role} · {DATA.me.id}</div>
+        </div>
+        <button style={{
+          background: 'none', border: 'none', fontSize: 12, color: THEME.c.primaryInk,
+          fontFamily: 'inherit', fontWeight: 600, cursor: 'pointer',
+        }}>เปลี่ยน</button>
+      </Card>
+
+      <div style={{
+        display: 'flex', background: THEME.c.surfaceAlt, borderRadius: 14, padding: 4, marginBottom: 18,
+      }}>
+        {[
+          { k: 'pin', label: 'ใช้ PIN', icon: 'lock' },
+          { k: 'otp', label: 'OTP', icon: 'phone' },
+        ].map(m => (
+          <button key={m.k} onClick={() => { setMethod(m.k); setPin(''); }} style={{
+            flex: 1, padding: '10px 12px', borderRadius: 10, border: 'none',
+            background: method === m.k ? '#fff' : 'transparent',
+            color: method === m.k ? THEME.c.ink : THEME.c.inkMuted,
+            fontWeight: 600, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
+            boxShadow: method === m.k ? THEME.shadow.xs : 'none',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+          }}>
+            <Icon name={m.icon} size={15} /> {m.label}
+          </button>
+        ))}
+      </div>
+
+      {method === 'pin' ? (
+        <>
+          <div style={{ textAlign: 'center', marginBottom: 14, fontSize: 14, color: THEME.c.inkMuted }}>
+            ใส่รหัส PIN 6 หลักเพื่อเข้าสู่ระบบ
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginBottom: 22 }}>
+            {[0,1,2,3,4,5].map(i => (
+              <div key={i} style={{
+                width: 18, height: 18, borderRadius: 9,
+                background: i < pin.length ? THEME.c.primary : 'transparent',
+                border: `1.8px solid ${i < pin.length ? THEME.c.primary : THEME.c.border}`,
+                transition: 'all 150ms ease',
+              }}/>
+            ))}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, maxWidth: 280, margin: '0 auto', width: '100%' }}>
+            {['1','2','3','4','5','6','7','8','9','','0','⌫'].map((k, i) => (
+              k ? (
+                <button key={i} onClick={() => k === '⌫' ? back() : addDigit(k)} style={{
+                  height: 58, borderRadius: 18, border: 'none', background: '#fff',
+                  fontSize: 22, fontWeight: 500, color: THEME.c.ink, fontFamily: 'inherit',
+                  cursor: 'pointer', boxShadow: THEME.shadow.xs,
+                }}>{k}</button>
+              ) : <div key={i}/>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <div style={{ textAlign: 'center', marginBottom: 14, fontSize: 14, color: THEME.c.inkMuted }}>
+            เราจะส่งรหัส 6 หลักไปยังเบอร์ของคุณ
+          </div>
+          <Card pad={14} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+            <div style={{ fontSize: 16, fontWeight: 600, color: THEME.c.ink }}>+66</div>
+            <div style={{ flex: 1, fontSize: 16, color: THEME.c.ink, letterSpacing: 1 }}>81 234 5678</div>
+            <Icon name="check" size={18} stroke={THEME.c.mintDeep} />
+          </Card>
+          <Btn full size="lg" onClick={() => onLogin()}>ส่งรหัส OTP</Btn>
+        </>
+      )}
+
+      <div style={{ flex: 1 }}/>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0 16px' }}>
+        <div style={{ flex: 1, height: 1, background: THEME.c.border }}/>
+        <span style={{ fontSize: 12, color: THEME.c.inkFaint }}>หรือเข้าสู่ระบบด้วย</span>
+        <div style={{ flex: 1, height: 1, background: THEME.c.border }}/>
+      </div>
+      <Btn kind="ghost" full size="md" onClick={() => onLogin()}>
+        <Icon name="google" size={18} /> <span style={{ marginLeft: 4 }}>เข้าสู่ระบบด้วย Google</span>
+      </Btn>
+    </div>
+  );
+}
+
+function BottomNav({ active, onChange }) {
+  const tabs = [
+    { k: 'home',     label: 'หน้าหลัก',   icon: 'home' },
+    { k: 'history',  label: 'ประวัติ',    icon: 'calendar' },
+    { k: 'withdraw', label: 'เบิกเงิน',   icon: 'wallet' },
+    { k: 'profile',  label: 'โปรไฟล์',    icon: 'user' },
+  ];
+  return (
+    <div style={{
+      position: 'absolute', bottom: 16, left: 16, right: 16, height: 64,
+      background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(20px) saturate(180%)',
+      WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+      borderRadius: 22, boxShadow: THEME.shadow.lg,
+      display: 'flex', alignItems: 'center', justifyContent: 'space-around',
+      padding: '0 6px', zIndex: 30,
+      border: '1px solid rgba(255,255,255,0.7)',
+    }}>
+      {tabs.map(t => (
+        <button key={t.k} onClick={() => onChange(t.k)} style={{
+          background: 'none', border: 'none', cursor: 'pointer',
+          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+          padding: '6px 14px', fontFamily: 'inherit',
+          color: active === t.k ? THEME.c.primaryInk : THEME.c.inkMuted,
+        }}>
+          <div style={{
+            background: active === t.k ? THEME.c.primarySoft : 'transparent',
+            borderRadius: 10, padding: '4px 14px', transition: 'all 200ms ease',
+          }}>
+            <Icon name={t.icon} size={20} strokeWidth={active === t.k ? 2 : 1.7} />
+          </div>
+          <span style={{ fontSize: 10, fontWeight: active === t.k ? 700 : 500 }}>{t.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+Object.assign(window, { Card, Pill, Btn, Avatar, MapPreview, LoginScreen, BottomNav });
+</script>
+
+<script type="text/babel" data-presets="env,react">
+// mobile screens — Home, Checkin, Checkout, History, Notifications, Profile
+
+function SettingsRow({ icon, label, value, onClick, tone = 'primary', last, toggle }) {
+  return (
+    <div onClick={onClick} style={{
+      display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
+      borderBottom: last ? 'none' : `1px solid ${THEME.c.borderSoft}`,
+      cursor: onClick || toggle !== undefined ? 'pointer' : 'default',
+    }}>
+      {icon && (
+        <div style={{
+          width: 36, height: 36, borderRadius: 11,
+          background: THEME.c[tone + 'Soft'] || THEME.c.primarySoft,
+          color: tone === 'primary' ? THEME.c.primaryInk : (tone === 'mint' ? THEME.c.mintDeep : tone === 'peach' ? THEME.c.peachDeep : THEME.c.danger),
+          display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+        }}>
+          <Icon name={icon} size={18}/>
+        </div>
+      )}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 14.5, fontWeight: 500, color: THEME.c.ink }}>{label}</div>
+      </div>
+      {value && <div style={{ fontSize: 13, color: THEME.c.inkMuted }}>{value}</div>}
+      {toggle !== undefined ? (
+        <div style={{
+          width: 42, height: 26, borderRadius: 13, padding: 3,
+          background: toggle ? THEME.c.primary : THEME.c.border, transition: 'background 150ms ease',
+        }}>
+          <div style={{
+            width: 20, height: 20, borderRadius: 10, background: '#fff',
+            transform: toggle ? 'translateX(16px)' : 'translateX(0)',
+            transition: 'transform 150ms ease', boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+          }}/>
+        </div>
+      ) : onClick && <Icon name="chevron" size={16} stroke={THEME.c.inkFaint} />}
+    </div>
+  );
+}
+
+function getTimeGreeting() {
+  const h = new Date().getHours();
+  if (h < 12) return 'ตอนเช้า';
+  if (h < 17) return 'ตอนบ่าย';
+  return 'ตอนเย็น';
+}
+
+function ActiveClock({ shift }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const elapsedMs = (4 * 3600 + 12 * 60) * 1000 + (now % 60000);
+  const h = Math.floor(elapsedMs / 3600000);
+  const m = Math.floor((elapsedMs % 3600000) / 60000);
+  const s = Math.floor((elapsedMs % 60000) / 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return (
+    <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: -1, marginBottom: 8, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
+      {pad(h)}:{pad(m)}<span style={{ fontSize: 22, opacity: 0.7 }}>:{pad(s)}</span>
+    </div>
+  );
+}
+
+function Stat({ label, value, unit, tone = 'primary' }) {
+  const toneFg = {
+    primary: THEME.c.primaryInk,
+    lavender: 'oklch(0.45 0.13 295)',
+    peach: THEME.c.peachDeep,
+    mint: THEME.c.mintDeep,
+  }[tone];
+  return (
+    <div style={{ flex: 1, padding: '14px 12px', textAlign: 'center' }}>
+      <div style={{ fontSize: 11, color: THEME.c.inkMuted, marginBottom: 4 }}>{label}</div>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 3 }}>
+        <span style={{ fontSize: 18, fontWeight: 700, color: toneFg }}>{value}</span>
+        <span style={{ fontSize: 11, color: THEME.c.inkMuted, fontWeight: 500 }}>{unit}</span>
+      </div>
+    </div>
+  );
+}
+
+function Divider() {
+  return <div style={{ width: 1, background: THEME.c.borderSoft, margin: '12px 0' }} />;
+}
+
+function QuickAction({ icon, label, tone, onClick }) {
+  const toneColors = {
+    primary:  { bg: THEME.c.primarySoft, fg: THEME.c.primaryInk },
+    mint:     { bg: THEME.c.mintSoft,    fg: THEME.c.mintDeep },
+    peach:    { bg: THEME.c.peachSoft,   fg: THEME.c.peachDeep },
+    lavender: { bg: THEME.c.lavenderSoft,fg: 'oklch(0.45 0.13 295)' },
+  };
+  const t = toneColors[tone];
+  return (
+    <button onClick={onClick} style={{
+      background: '#fff', border: 'none', borderRadius: THEME.r.lg, padding: '14px 6px 12px',
+      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
+      cursor: 'pointer', boxShadow: THEME.shadow.xs, fontFamily: 'inherit',
+    }}>
+      <div style={{
+        width: 38, height: 38, borderRadius: 12, background: t.bg, color: t.fg,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}>
+        <Icon name={icon} size={18}/>
+      </div>
+      <span style={{ fontSize: 11, fontWeight: 600, color: THEME.c.ink }}>{label}</span>
+    </button>
+  );
+}
+
+function SectionHead({ title, action, onAction }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', margin: '4px 4px 10px' }}>
+      <div style={{ fontSize: 15, fontWeight: 700, color: THEME.c.ink }}>{title}</div>
+      {action && (
+        <button onClick={onAction} style={{
+          background: 'none', border: 'none', cursor: 'pointer',
+          color: THEME.c.primaryInk, fontSize: 12, fontWeight: 600, fontFamily: 'inherit',
+        }}>{action}</button>
+      )}
+    </div>
+  );
+}
+
+function ShiftRow({ shift, last, onClick }) {
+  const hours = calcHours(shift.in, shift.out);
+  const pay = hours * shift.rate;
+  return (
+    <div onClick={onClick} style={{
+      padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 12,
+      borderBottom: last ? 'none' : `1px solid ${THEME.c.borderSoft}`,
+      cursor: onClick ? 'pointer' : 'default',
+    }}>
+      <div style={{
+        width: 44, height: 44, borderRadius: 14, background: THEME.c.primarySoft,
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+        color: THEME.c.primaryInk, flexShrink: 0,
+      }}>
+        <div style={{ fontSize: 14, fontWeight: 700, lineHeight: 1 }}>{shift.date.split('/')[0]}</div>
+        <div style={{ fontSize: 9, fontWeight: 500, opacity: 0.8, marginTop: 2 }}>
+          {['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][parseInt(shift.date.split('/')[1])-1]}
+        </div>
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: THEME.c.ink }}>{shift.in} - {shift.out}</div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 3, alignItems: 'center' }}>
+          <span style={{ fontSize: 11.5, color: THEME.c.inkMuted }}>{hours.toFixed(2)} ชม.</span>
+          {shift.points != null && (
+            <>
+              <span style={{ fontSize: 11, color: THEME.c.inkFaint }}>·</span>
+              <span style={{ fontSize: 11.5, color: THEME.c.inkMuted }}>{shift.points} แต้ม</span>
+            </>
+          )}
+        </div>
+      </div>
+      <div style={{ textAlign: 'right' }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: THEME.c.ink, fontVariantNumeric: 'tabular-nums' }}>
+          ฿{fmtTHB(pay)}
+        </div>
+        <div style={{ marginTop: 3 }}>
+          {shift.paid
+            ? <Pill tone="mint" size="xs">เบิกแล้ว</Pill>
+            : <Pill tone="peach" size="xs">รอเบิก</Pill>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HomeScreen({ state, dispatch, goTo, openSheet }) {
+  const me = DATA.me;
+  const activeShift = state.shifts.find(s => s.status === 'working');
+  const recent = state.shifts.filter(s => s.status === 'done' && !s.paid).slice(0, 3);
+  const unpaidTotal = state.shifts
+    .filter(s => s.status === 'done' && !s.paid)
+    .reduce((sum, s) => sum + calcHours(s.in, s.out) * s.rate, 0);
+  const unpaidPoints = state.shifts
+    .filter(s => s.status === 'done' && !s.paid)
+    .reduce((sum, s) => sum + (s.points || 0), 0);
+
+  return (
+    <div style={{ padding: '0 18px', paddingBottom: 100 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 0 18px' }}>
+        <Avatar char={me.avatar} size={48} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 12, color: THEME.c.inkMuted }}>สวัสดี{getTimeGreeting()}, {me.nickname}</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: THEME.c.ink }}>{me.nameTh}</div>
+        </div>
+        <button onClick={() => goTo('notifications')} style={{
+          width: 44, height: 44, borderRadius: 14, background: '#fff',
+          border: 'none', cursor: 'pointer', boxShadow: THEME.shadow.xs,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: THEME.c.ink, position: 'relative',
+        }}>
+          <Icon name="bell" size={20} />
+          <span style={{
+            position: 'absolute', top: 9, right: 10, width: 8, height: 8, borderRadius: 4,
+            background: THEME.c.peachDeep, border: '2px solid #fff',
+          }}/>
+        </button>
+      </div>
+
+      <div style={{
+        borderRadius: 26, padding: 22, marginBottom: 18,
+        background: `linear-gradient(135deg, oklch(0.66 0.135 250) 0%, oklch(0.55 0.16 258) 100%)`,
+        color: '#fff', position: 'relative', overflow: 'hidden',
+        boxShadow: '0 20px 40px oklch(0.50 0.155 252 / 0.35)',
+      }}>
+        <div style={{
+          position: 'absolute', right: -40, top: -40, width: 180, height: 180, borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(255,255,255,0.18), transparent 70%)',
+        }}/>
+        <div style={{ position: 'relative' }}>
+          <div style={{ fontSize: 12, opacity: 0.85, fontWeight: 500, marginBottom: 4 }}>
+            {activeShift ? 'กำลังทำงานอยู่' : 'พร้อมเริ่มกะ'}
+          </div>
+          {activeShift ? (
+            <ActiveClock shift={activeShift} />
+          ) : (
+            <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5, marginBottom: 14, lineHeight: 1.15 }}>
+              สวัสดี วันนี้พร้อม<br/>เริ่มงานหรือยัง?
+            </div>
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, opacity: 0.92, fontSize: 12.5, marginBottom: 16 }}>
+            <Icon name="pin" size={14}/>
+            <span>{DATA.shop.branch} · ต้องอยู่ในรัศมี 200 ม.</span>
+          </div>
+          {activeShift ? (
+            <Btn full size="lg" kind="dark" onClick={() => goTo('checkout')} style={{
+              background: '#fff', color: 'oklch(0.50 0.155 252)',
+            }}>
+              <Icon name="clock" size={18}/> เช็คเอาท์ตอนนี้
+            </Btn>
+          ) : (
+            <Btn full size="lg" onClick={() => goTo('checkin')} style={{
+              background: '#fff', color: 'oklch(0.50 0.155 252)', boxShadow: '0 6px 18px rgba(0,0,0,0.18)',
+            }}>
+              <Icon name="pin" size={18}/> เช็คอินเริ่มงาน
+            </Btn>
+          )}
+        </div>
+      </div>
+
+      <Card pad={0} style={{ marginBottom: 14, overflow: 'hidden' }}>
+        <div style={{
+          padding: '16px 18px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          borderBottom: `1px solid ${THEME.c.borderSoft}`,
+        }}>
+          <div>
+            <div style={{ fontSize: 12, color: THEME.c.inkMuted, marginBottom: 2 }}>รายได้ค้างเบิก</div>
+            <div style={{ fontSize: 26, fontWeight: 700, color: THEME.c.ink, letterSpacing: -0.5 }}>
+              ฿{fmtTHB(unpaidTotal)}
+            </div>
+          </div>
+          <button onClick={() => goTo('withdraw')} style={{
+            background: THEME.c.primary, color: '#fff', border: 'none', borderRadius: 14,
+            padding: '10px 14px', fontWeight: 600, fontSize: 13, fontFamily: 'inherit',
+            cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
+            boxShadow: THEME.shadow.glow,
+          }}>
+            เบิกเงิน <Icon name="arrow" size={14}/>
+          </button>
+        </div>
+        <div style={{ display: 'flex' }}>
+          <Stat label="ชั่วโมงเดือนนี้" value={me.monthHours.toFixed(1)} unit="ชม." tone="primary" />
+          <Divider />
+          <Stat label="แต้มสะสม" value={fmtInt(unpaidPoints)} unit="แต้ม" tone="lavender" />
+          <Divider />
+          <Stat label="กะค้างเบิก" value={recent.length} unit="วัน" tone="peach" />
+        </div>
+      </Card>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 18 }}>
+        <QuickAction icon="bolt"    label="บันทึกแต้ม" tone="peach"   onClick={() => openSheet('points')} />
+        <QuickAction icon="qr"      label="QR เช็คอิน" tone="primary" onClick={() => goTo('checkin')} />
+        <QuickAction icon="calendar"label="ตารางกะ"   tone="mint"    onClick={() => goTo('history')} />
+        <QuickAction icon="info"    label="ช่วยเหลือ" tone="lavender" onClick={() => {}} />
+      </div>
+
+      <SectionHead title="กะล่าสุด" action="ดูทั้งหมด" onAction={() => goTo('history')} />
+      <Card pad={0} style={{ overflow: 'hidden' }}>
+        {recent.map((s, i) => (
+          <ShiftRow key={s.id} shift={s} last={i === recent.length - 1} />
+        ))}
+      </Card>
+
+      <div style={{
+        marginTop: 14,
+        background: `linear-gradient(135deg, ${THEME.c.peachSoft}, oklch(0.96 0.04 30))`,
+        borderRadius: THEME.r.lg, padding: 16, display: 'flex', gap: 12, alignItems: 'flex-start',
+      }}>
+        <div style={{
+          width: 38, height: 38, borderRadius: 12, background: '#fff',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: THEME.c.peachDeep, flexShrink: 0, boxShadow: THEME.shadow.xs,
+        }}>
+          <Icon name="star" size={18}/>
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: THEME.c.ink, marginBottom: 2 }}>
+            เหลืออีก 12 แต้ม ถึงโบนัส!
+          </div>
+          <div style={{ fontSize: 12, color: THEME.c.inkMuted, lineHeight: 1.45 }}>
+            ทำแต้มอีก 12 ให้ครบเป้า 800/เดือน รับโบนัส 200 บาททันที
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CheckRow({ done, text, last, loading }) {
+  return (
+    <div style={{
+      padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12,
+      borderBottom: last ? 'none' : `1px solid ${THEME.c.borderSoft}`,
+    }}>
+      <div style={{
+        width: 24, height: 24, borderRadius: 12,
+        background: done ? THEME.c.mint : 'oklch(0.94 0.005 245)',
+        color: done ? '#fff' : THEME.c.inkFaint,
+        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+      }}>
+        {loading ? (
+          <div style={{ width: 10, height: 10, border: '2px solid currentColor', borderTopColor: 'transparent', borderRadius: '50%', animation: 'hr-spin 0.8s linear infinite' }}/>
+        ) : done ? <Icon name="check" size={14} strokeWidth={3}/> : <div style={{ width: 6, height: 6, borderRadius: 3, background: THEME.c.inkFaint }}/>}
+      </div>
+      <div style={{ fontSize: 13.5, color: done ? THEME.c.ink : THEME.c.inkMuted, fontWeight: done ? 500 : 400 }}>{text}</div>
+    </div>
+  );
+}
+
+function CheckinScreen({ goTo, dispatch }) {
+  const [step, setStep] = useState('locate');
+
+  useEffect(() => {
+    const t1 = setTimeout(() => setStep('ready'), 1400);
+    return () => clearTimeout(t1);
+  }, []);
+
+  const doCheckin = () => {
+    setStep('confirming');
+    setTimeout(() => {
+      dispatch({ type: 'checkin' });
+      setStep('success');
+      setTimeout(() => goTo('home'), 1100);
+    }, 900);
+  };
+
+  return (
+    <div style={{ padding: '0 18px', paddingBottom: 24 }}>
+      <div style={{ padding: '12px 0 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
+        <button onClick={() => goTo('home')} style={{
+          width: 40, height: 40, borderRadius: 12, background: '#fff', border: 'none',
+          cursor: 'pointer', boxShadow: THEME.shadow.xs,
+          display: 'flex', alignItems: 'center', justifyContent: 'center', color: THEME.c.ink,
+        }}><Icon name="arrowL" size={18}/></button>
+        <div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: THEME.c.ink }}>เช็คอินเข้างาน</div>
+          <div style={{ fontSize: 12, color: THEME.c.inkMuted }}>{new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+        </div>
+      </div>
+
+      <Card pad={0} style={{ overflow: 'hidden', marginBottom: 14 }}>
+        <MapPreview height={220} />
+        <div style={{
+          padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12,
+          borderTop: `1px solid ${THEME.c.borderSoft}`,
+        }}>
+          <div style={{
+            width: 36, height: 36, borderRadius: 11,
+            background: step === 'locate' ? THEME.c.peachSoft : THEME.c.mintSoft,
+            color: step === 'locate' ? THEME.c.peachDeep : THEME.c.mintDeep,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            {step === 'locate'
+              ? <div style={{
+                  width: 16, height: 16, border: `2.5px solid currentColor`, borderTopColor: 'transparent',
+                  borderRadius: '50%', animation: 'hr-spin 0.8s linear infinite',
+                }}/>
+              : <Icon name="check" size={18}/>}
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: THEME.c.ink }}>
+              {step === 'locate' ? 'กำลังหาตำแหน่ง...' : 'อยู่ในพื้นที่ที่อนุญาต ✓'}
+            </div>
+            <div style={{ fontSize: 11.5, color: THEME.c.inkMuted, marginTop: 2 }}>
+              {step === 'locate' ? 'กรุณาอยู่กับที่สักครู่' : `ห่างจากร้าน 18 เมตร · GPS แม่นยำ ±5 ม.`}
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <Card pad={16} style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{
+          width: 44, height: 44, borderRadius: 13,
+          background: `linear-gradient(135deg, ${THEME.c.peach}, ${THEME.c.peachDeep})`,
+          color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: 18, fontWeight: 700,
+        }}>นม</div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: THEME.c.ink }}>{DATA.shop.name}</div>
+          <div style={{ fontSize: 12, color: THEME.c.inkMuted }}>{DATA.shop.branch}</div>
+        </div>
+        <Pill tone="mint" size="sm">เปิดอยู่</Pill>
+      </Card>
+
+      <Card pad={0} style={{ marginBottom: 18, overflow: 'hidden' }}>
+        <CheckRow done={true} text="ยืนยันตัวตน · ปาล์ม"/>
+        <CheckRow done={step !== 'locate'} text="อยู่ในรัศมี 200 เมตร" loading={step === 'locate'}/>
+        <CheckRow done={true} text="ยังไม่ได้เช็คอินวันนี้" last/>
+      </Card>
+
+      <button
+        onClick={() => step === 'ready' && doCheckin()}
+        disabled={step !== 'ready'}
+        style={{
+          width: '100%', padding: 0, border: 'none', cursor: step === 'ready' ? 'pointer' : 'wait',
+          background: 'transparent', fontFamily: 'inherit',
+        }}
+      >
+        <div style={{
+          width: '100%', height: 62, borderRadius: 20,
+          background: step === 'success'
+            ? `linear-gradient(135deg, ${THEME.c.mint}, ${THEME.c.mintDeep})`
+            : step === 'ready'
+              ? `linear-gradient(135deg, ${THEME.c.primary}, ${THEME.c.primaryDeep})`
+              : 'oklch(0.85 0.02 245)',
+          color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+          fontSize: 17, fontWeight: 700, transition: 'all 300ms ease',
+          boxShadow: step === 'ready' ? THEME.shadow.glow : 'none',
+          opacity: step === 'locate' ? 0.5 : 1,
+        }}>
+          {step === 'success' ? (<><Icon name="checkCircle" size={22}/> เช็คอินสำเร็จ!</>)
+            : step === 'confirming' ? (<>กำลังบันทึก...</>)
+            : step === 'ready' ? (<><Icon name="pin" size={20}/> ยืนยันเช็คอิน</>)
+            : 'รอตำแหน่ง GPS...'}
+        </div>
+      </button>
+
+      <div style={{ marginTop: 12, textAlign: 'center', fontSize: 11, color: THEME.c.inkFaint }}>
+        อุปกรณ์: iPhone 15 · iOS 17.5 · {DATA.me.id}
+      </div>
+    </div>
+  );
+}
+
+function TimeBlock({ label, time, dot }) {
+  return (
+    <div style={{ textAlign: 'center' }}>
+      <div style={{ fontSize: 11, color: THEME.c.inkMuted, marginBottom: 4 }}>{label}</div>
+      <div style={{ fontSize: 19, fontWeight: 700, color: THEME.c.ink, fontVariantNumeric: 'tabular-nums', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ width: 8, height: 8, borderRadius: 4, background: dot === 'primary' ? THEME.c.primary : THEME.c.peachDeep }}/>
+        {time}
+      </div>
+    </div>
+  );
+}
+
+function CheckoutSummary({ goTo, state, dispatch }) {
+  const shift = state.shifts.find(s => s.status === 'working');
+  const [points, setPoints] = useState(82);
+  const [submitted, setSubmitted] = useState(false);
+
+  if (!shift) {
+    return <div style={{ padding: 24, textAlign: 'center', color: THEME.c.inkMuted }}>ไม่มีกะที่กำลังทำงาน</div>;
+  }
+
+  const outTime = '23:08';
+  const hours = calcHours(shift.in, outTime);
+  const pay = hours * shift.rate;
+
+  const doCheckout = () => {
+    dispatch({ type: 'checkout', out: outTime, points });
+    setSubmitted(true);
+    setTimeout(() => goTo('home'), 1200);
+  };
+
+  if (submitted) {
+    return (
+      <div style={{ padding: 24, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{
+          width: 80, height: 80, borderRadius: 999, background: THEME.c.mint,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: '#fff', marginBottom: 20, boxShadow: '0 10px 30px oklch(0.55 0.115 165 / 0.4)',
+        }}>
+          <Icon name="check" size={40} strokeWidth={3}/>
+        </div>
+        <div style={{ fontSize: 20, fontWeight: 700, color: THEME.c.ink, marginBottom: 6 }}>เช็คเอาท์สำเร็จ</div>
+        <div style={{ fontSize: 14, color: THEME.c.inkMuted, textAlign: 'center' }}>
+          ทำงาน {hours.toFixed(2)} ชม. · ได้ ฿{fmtTHB(pay)}<br/>ขอบคุณสำหรับวันนี้! 🌸
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ padding: '0 18px 24px' }}>
+      <div style={{ padding: '12px 0 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
+        <button onClick={() => goTo('home')} style={{
+          width: 40, height: 40, borderRadius: 12, background: '#fff', border: 'none', cursor: 'pointer',
+          boxShadow: THEME.shadow.xs, display: 'flex', alignItems: 'center', justifyContent: 'center', color: THEME.c.ink,
+        }}><Icon name="arrowL" size={18}/></button>
+        <div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: THEME.c.ink }}>สรุปกะการทำงาน</div>
+          <div style={{ fontSize: 12, color: THEME.c.inkMuted }}>กำลังจะเช็คเอาท์</div>
+        </div>
+      </div>
+
+      <Card pad={22} style={{ marginBottom: 14, textAlign: 'center' }}>
+        <div style={{ fontSize: 12, color: THEME.c.inkMuted, marginBottom: 4 }}>รายได้กะนี้</div>
+        <div style={{ fontSize: 44, fontWeight: 700, color: THEME.c.ink, letterSpacing: -1, fontVariantNumeric: 'tabular-nums' }}>
+          ฿{fmtTHB(pay)}
+        </div>
+        <div style={{ fontSize: 13, color: THEME.c.inkMuted, marginTop: 4 }}>
+          {hours.toFixed(2)} ชม. × ฿{shift.rate}/ชม.
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 18, padding: '14px 0 0', borderTop: `1px solid ${THEME.c.borderSoft}` }}>
+          <TimeBlock label="เช็คอิน" time={shift.in} dot="primary"/>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', padding: '0 14px' }}>
+            <div style={{ flex: 1, height: 3, background: `linear-gradient(90deg, ${THEME.c.primary}, ${THEME.c.peach})`, borderRadius: 2 }}/>
+          </div>
+          <TimeBlock label="เช็คเอาท์" time={outTime} dot="peach"/>
+        </div>
+      </Card>
+
+      <Card pad={18} style={{ marginBottom: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+          <div style={{ width: 32, height: 32, borderRadius: 10, background: THEME.c.peachSoft, color: THEME.c.peachDeep, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="star" size={16}/>
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: THEME.c.ink }}>บันทึกแต้มขายวันนี้</div>
+            <div style={{ fontSize: 11.5, color: THEME.c.inkMuted }}>เป้าวันละ 80 แต้ม · ทุก 1 แต้ม = +1 บาท</div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <button onClick={() => setPoints(Math.max(0, points - 1))} style={{
+            width: 44, height: 44, borderRadius: 14, border: `1.5px solid ${THEME.c.border}`,
+            background: '#fff', cursor: 'pointer', fontSize: 22, color: THEME.c.ink, fontFamily: 'inherit',
+          }}>−</button>
+          <div style={{
+            flex: 1, height: 56, borderRadius: 16,
+            background: points >= 80 ? THEME.c.mintSoft : THEME.c.surfaceAlt,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, position: 'relative', overflow: 'hidden',
+          }}>
+            <div style={{
+              fontSize: 30, fontWeight: 700,
+              color: points >= 80 ? THEME.c.mintDeep : THEME.c.ink,
+              fontVariantNumeric: 'tabular-nums',
+            }}>{points}</div>
+            <div style={{ fontSize: 13, color: THEME.c.inkMuted }}>แต้ม</div>
+            {points >= 80 && (
+              <div style={{ position: 'absolute', right: 12, top: 8, fontSize: 10, fontWeight: 700, color: THEME.c.mintDeep }}>
+                ✦ ถึงเป้า
+              </div>
+            )}
+          </div>
+          <button onClick={() => setPoints(points + 1)} style={{
+            width: 44, height: 44, borderRadius: 14, border: `1.5px solid ${THEME.c.border}`,
+            background: '#fff', cursor: 'pointer', fontSize: 22, color: THEME.c.ink, fontFamily: 'inherit',
+          }}>+</button>
+        </div>
+      </Card>
+
+      <Btn full size="lg" onClick={doCheckout}>
+        <Icon name="checkCircle" size={20}/> ยืนยันเช็คเอาท์
+      </Btn>
+      <button onClick={() => goTo('home')} style={{
+        width: '100%', padding: '14px 0', marginTop: 6, background: 'none', border: 'none', cursor: 'pointer',
+        color: THEME.c.inkMuted, fontSize: 13, fontFamily: 'inherit',
+      }}>กลับไปทำงานต่อ</button>
+    </div>
+  );
+}
+
+function ActiveShiftRow({ shift, last }) {
+  return (
+    <div style={{
+      padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 12,
+      borderBottom: last ? 'none' : `1px solid ${THEME.c.borderSoft}`,
+      background: `linear-gradient(90deg, oklch(0.97 0.025 250 / 0.5), transparent)`,
+    }}>
+      <div style={{
+        width: 44, height: 44, borderRadius: 14,
+        background: `linear-gradient(135deg, ${THEME.c.primary}, ${THEME.c.primaryDeep})`,
+        color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+      }}>
+        <div style={{ width: 10, height: 10, borderRadius: 5, background: '#fff', animation: 'hr-blink 1.5s ease-in-out infinite' }}/>
+      </div>
+      <div style={{ flex: 1 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: THEME.c.ink }}>กำลังทำงานอยู่</div>
+        <div style={{ fontSize: 11.5, color: THEME.c.inkMuted, marginTop: 2 }}>เช็คอินตอน {shift.in}</div>
+      </div>
+      <Pill tone="primary" size="sm">LIVE</Pill>
+    </div>
+  );
+}
+
+function CalendarView({ shifts }) {
+  const days = Array.from({ length: 31 }, (_, i) => i + 1);
+  const worked = new Set(shifts.map(s => parseInt(s.date.split('/')[0])));
+  const today = 28;
+  return (
+    <Card pad={16}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6, marginBottom: 8 }}>
+        {['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'].map(d => (
+          <div key={d} style={{ fontSize: 10, fontWeight: 600, color: THEME.c.inkFaint, textAlign: 'center' }}>{d}</div>
+        ))}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
+        {Array.from({ length: 4 }, (_, i) => <div key={'p'+i}/>)}
+        {days.map(d => {
+          const has = worked.has(d);
+          const isToday = d === today;
+          return (
+            <div key={d} style={{
+              aspectRatio: '1', borderRadius: 12,
+              background: isToday ? THEME.c.primary : has ? THEME.c.primarySoft : 'transparent',
+              color: isToday ? '#fff' : has ? THEME.c.primaryInk : THEME.c.inkFaint,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 13, fontWeight: has ? 700 : 500,
+              border: has && !isToday ? 'none' : isToday ? 'none' : `1px solid ${THEME.c.borderSoft}`,
+              position: 'relative',
+            }}>
+              {d}
+              {has && !isToday && (
+                <div style={{
+                  position: 'absolute', bottom: 3, width: 4, height: 4, borderRadius: 2,
+                  background: THEME.c.primary,
+                }}/>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ display: 'flex', gap: 14, justifyContent: 'center', marginTop: 16, fontSize: 11, color: THEME.c.inkMuted }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          <span style={{ width: 10, height: 10, borderRadius: 3, background: THEME.c.primarySoft }}/> มีการเข้างาน
+        </span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          <span style={{ width: 10, height: 10, borderRadius: 3, background: THEME.c.primary }}/> วันนี้
+        </span>
+      </div>
+    </Card>
+  );
+}
+
+function HistoryScreen({ state, goTo }) {
+  const [tab, setTab] = useState('list');
+
+  const byMonth = {};
+  state.shifts.forEach(s => {
+    const [d, m] = s.date.split('/');
+    const key = `${m}/${s.date.split('/')[2]}`;
+    if (!byMonth[key]) byMonth[key] = [];
+    byMonth[key].push(s);
+  });
+  const months = Object.entries(byMonth);
+
+  const monthHours = state.shifts.reduce((sum, s) => sum + (s.out ? calcHours(s.in, s.out) : 0), 0);
+  const monthPay = state.shifts.reduce((sum, s) => sum + (s.out ? calcHours(s.in, s.out) * s.rate : 0), 0);
+  const monthPoints = state.shifts.reduce((sum, s) => sum + (s.points || 0), 0);
+
+  return (
+    <div style={{ padding: '0 18px', paddingBottom: 100 }}>
+      <div style={{ padding: '14px 0 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div>
+          <div style={{ fontSize: 22, fontWeight: 700, color: THEME.c.ink }}>ประวัติการทำงาน</div>
+          <div style={{ fontSize: 12, color: THEME.c.inkMuted, marginTop: 2 }}>พฤษภาคม 2569</div>
+        </div>
+        <button style={{
+          width: 44, height: 44, borderRadius: 14, background: '#fff', border: 'none', cursor: 'pointer',
+          boxShadow: THEME.shadow.xs, display: 'flex', alignItems: 'center', justifyContent: 'center', color: THEME.c.ink,
+        }}><Icon name="filter" size={18}/></button>
+      </div>
+
+      <Card pad={0} style={{ marginBottom: 14, overflow: 'hidden' }}>
+        <div style={{ padding: '14px 18px', borderBottom: `1px solid ${THEME.c.borderSoft}` }}>
+          <div style={{ fontSize: 12, color: THEME.c.inkMuted }}>รายได้รวมเดือนนี้</div>
+          <div style={{ fontSize: 26, fontWeight: 700, color: THEME.c.ink, letterSpacing: -0.5 }}>฿{fmtTHB(monthPay)}</div>
+        </div>
+        <div style={{ display: 'flex' }}>
+          <Stat label="ชม.ทำงาน" value={monthHours.toFixed(1)} unit="ชม." tone="primary"/>
+          <Divider/>
+          <Stat label="กะทั้งหมด" value={state.shifts.filter(s => s.out).length} unit="กะ" tone="mint"/>
+          <Divider/>
+          <Stat label="แต้มสะสม" value={fmtInt(monthPoints)} unit="แต้ม" tone="peach"/>
+        </div>
+      </Card>
+
+      <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+        {[{k:'list',l:'รายการ'},{k:'calendar',l:'ปฏิทิน'}].map(t => (
+          <button key={t.k} onClick={() => setTab(t.k)} style={{
+            padding: '8px 16px', borderRadius: 999, border: 'none',
+            background: tab === t.k ? THEME.c.ink : '#fff',
+            color: tab === t.k ? '#fff' : THEME.c.ink,
+            fontWeight: 600, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
+            boxShadow: tab === t.k ? 'none' : THEME.shadow.xs,
+          }}>{t.l}</button>
+        ))}
+      </div>
+
+      {tab === 'list' ? (
+        <>
+          {months.map(([m, shifts], mi) => (
+            <div key={m} style={{ marginBottom: 14 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: THEME.c.inkMuted, letterSpacing: 0.5, padding: '8px 4px', textTransform: 'uppercase' }}>
+                {['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'][parseInt(m.split('/')[0])-1]} 25{m.split('/')[1]}
+              </div>
+              <Card pad={0} style={{ overflow: 'hidden' }}>
+                {shifts.map((s, i) => (
+                  s.out ? <ShiftRow key={s.id} shift={s} last={i === shifts.length - 1}/>
+                  : <ActiveShiftRow key={s.id} shift={s} last={i === shifts.length - 1}/>
+                ))}
+              </Card>
+            </div>
+          ))}
+        </>
+      ) : (
+        <CalendarView shifts={state.shifts}/>
+      )}
+    </div>
+  );
+}
+
+function NotificationsScreen({ goTo }) {
+  return (
+    <div style={{ padding: '0 18px 100px' }}>
+      <div style={{ padding: '12px 0 18px', display: 'flex', alignItems: 'center', gap: 14 }}>
+        <button onClick={() => goTo('home')} style={{
+          width: 40, height: 40, borderRadius: 12, background: '#fff', border: 'none', cursor: 'pointer',
+          boxShadow: THEME.shadow.xs, display: 'flex', alignItems: 'center', justifyContent: 'center', color: THEME.c.ink,
+        }}><Icon name="arrowL" size={18}/></button>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 17, fontWeight: 700, color: THEME.c.ink }}>การแจ้งเตือน</div>
+          <div style={{ fontSize: 12, color: THEME.c.inkMuted }}>{DATA.notifications.length} รายการใหม่</div>
+        </div>
+        <button style={{ background: 'none', border: 'none', color: THEME.c.primaryInk, fontWeight: 600, fontSize: 12, fontFamily: 'inherit', cursor: 'pointer' }}>
+          อ่านทั้งหมด
+        </button>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {DATA.notifications.map(n => {
+          const toneFg = { mint: THEME.c.mintDeep, primary: THEME.c.primaryInk, peach: THEME.c.peachDeep, lavender: 'oklch(0.45 0.13 295)' }[n.tone];
+          const toneBg = { mint: THEME.c.mintSoft, primary: THEME.c.primarySoft, peach: THEME.c.peachSoft, lavender: THEME.c.lavenderSoft }[n.tone];
+          return (
+            <Card key={n.id} pad={14} style={{ display: 'flex', gap: 12 }}>
+              <div style={{
+                width: 40, height: 40, borderRadius: 13, background: toneBg, color: toneFg,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+              }}>
+                <Icon name={n.icon} size={18}/>
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 600, color: THEME.c.ink, marginBottom: 3 }}>{n.title}</div>
+                <div style={{ fontSize: 12.5, color: THEME.c.inkMuted, lineHeight: 1.45 }}>{n.body}</div>
+                <div style={{ fontSize: 11, color: THEME.c.inkFaint, marginTop: 6 }}>{n.time}</div>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function SectionLabel({ children }) {
+  return (
+    <div style={{
+      fontSize: 11, fontWeight: 700, color: THEME.c.inkMuted, letterSpacing: 0.5,
+      textTransform: 'uppercase', padding: '14px 6px 8px',
+    }}>{children}</div>
+  );
+}
+
+function ProfileScreen({ goTo, onLogout }) {
+  const me = DATA.me;
+  const [dark, setDark] = useState(false);
+  const [push, setPush] = useState(true);
+  const [bio, setBio] = useState(true);
+
+  return (
+    <div style={{ padding: '0 18px 110px' }}>
+      <div style={{ padding: '14px 0 8px' }}>
+        <div style={{ fontSize: 22, fontWeight: 700, color: THEME.c.ink }}>โปรไฟล์</div>
+      </div>
+
+      <Card pad={20} style={{ marginBottom: 14, textAlign: 'center' }}>
+        <Avatar char={me.avatar} size={76} style={{ margin: '0 auto 12px', fontSize: 32 }} />
+        <div style={{ fontSize: 18, fontWeight: 700, color: THEME.c.ink, marginBottom: 2 }}>{me.nameTh}</div>
+        <div style={{ fontSize: 13, color: THEME.c.inkMuted, marginBottom: 14 }}>{me.role} · {me.id}</div>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <Pill tone="primary" size="sm">{DATA.shop.branch}</Pill>
+          <Pill tone="mint" size="sm">฿{me.hourlyRate}/ชม.</Pill>
+          <Pill tone="peach" size="sm">เริ่มงาน ม.ค. 2569</Pill>
+        </div>
+      </Card>
+
+      <SectionLabel>ข้อมูลรับเงิน</SectionLabel>
+      <Card pad={0} style={{ marginBottom: 14, overflow: 'hidden' }}>
+        <div style={{ padding: '16px 16px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{
+            width: 44, height: 44, borderRadius: 12, background: '#0F8B3C',
+            color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontWeight: 700, fontSize: 13,
+          }}>K</div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: THEME.c.ink }}>{me.bank.name}</div>
+            <div style={{ fontSize: 12.5, color: THEME.c.inkMuted, fontVariantNumeric: 'tabular-nums' }}>{me.bank.account}</div>
+          </div>
+          <Icon name="edit" size={18} stroke={THEME.c.inkFaint}/>
+        </div>
+      </Card>
+
+      <SectionLabel>การตั้งค่า</SectionLabel>
+      <Card pad={0} style={{ marginBottom: 14, overflow: 'hidden' }}>
+        <SettingsRow icon="bell" label="การแจ้งเตือน" tone="primary" toggle={push}/>
+        <SettingsRow icon="moon" label="โหมดมืด" tone="lavender" toggle={dark}/>
+        <SettingsRow icon="lock" label="ปลดล็อกด้วย Face ID" tone="mint" toggle={bio}/>
+        <SettingsRow icon="qr" label="QR Code พนักงาน" tone="peach" onClick={() => {}} last/>
+      </Card>
+
+      <SectionLabel>บัญชี</SectionLabel>
+      <Card pad={0} style={{ marginBottom: 14, overflow: 'hidden' }}>
+        <SettingsRow icon="settings" label="ตั้งค่าบัญชี" tone="primary" onClick={() => {}}/>
+        <SettingsRow icon="info" label="ช่วยเหลือและรายงานปัญหา" tone="mint" onClick={() => {}}/>
+        <SettingsRow icon="logout" label="ออกจากระบบ" tone="danger" onClick={onLogout} last/>
+      </Card>
+
+      <div style={{ textAlign: 'center', fontSize: 11, color: THEME.c.inkFaint, marginTop: 18 }}>
+        เวอร์ชัน 1.0.0 · build 2026.05.28
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, {
+  SettingsRow, SectionLabel, HomeScreen, CheckinScreen, CheckoutSummary,
+  HistoryScreen, NotificationsScreen, ProfileScreen, ShiftRow, Stat, Divider,
+});
+</script>
+
+<script type="text/babel" data-presets="env,react">
+// withdraw flow + summary + MobileApp router
+
+const { useReducer } = React;
+
+function SelectableShift({ shift, selected, onToggle, last }) {
+  const hours = calcHours(shift.in, shift.out);
+  const pay = hours * shift.rate;
+  return (
+    <div onClick={onToggle} style={{
+      padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12,
+      borderBottom: last ? 'none' : `1px solid ${THEME.c.borderSoft}`, cursor: 'pointer',
+      background: selected ? `oklch(0.97 0.025 250 / 0.4)` : 'transparent',
+    }}>
+      <div style={{
+        width: 22, height: 22, borderRadius: 7,
+        background: selected ? THEME.c.primary : 'transparent',
+        border: `1.8px solid ${selected ? THEME.c.primary : THEME.c.border}`,
+        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+        color: '#fff', transition: 'all 120ms ease',
+      }}>
+        {selected && <Icon name="check" size={14} strokeWidth={3}/>}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13.5, fontWeight: 600, color: THEME.c.ink }}>
+          {fmtThaiDateShort(shift.date)} · {shift.in} – {shift.out}
+        </div>
+        <div style={{ fontSize: 11.5, color: THEME.c.inkMuted, marginTop: 2 }}>
+          {hours.toFixed(2)} ชม. × ฿{shift.rate} · {shift.points} แต้ม
+        </div>
+      </div>
+      <div style={{ fontSize: 14, fontWeight: 700, color: THEME.c.ink, fontVariantNumeric: 'tabular-nums' }}>
+        ฿{fmtTHB(pay)}
+      </div>
+    </div>
+  );
+}
+
+function WithdrawScreen({ state, goTo, dispatch, setWithdrawRequest }) {
+  const unpaid = state.shifts.filter(s => s.status === 'done' && !s.paid);
+  const [selected, setSelected] = useState(() => new Set(unpaid.map(s => s.id)));
+
+  const toggle = (id) => {
+    const next = new Set(selected);
+    next.has(id) ? next.delete(id) : next.add(id);
+    setSelected(next);
+  };
+
+  const selectedShifts = unpaid.filter(s => selected.has(s.id));
+  const totalHours = selectedShifts.reduce((sum, s) => sum + calcHours(s.in, s.out), 0);
+  const totalPay = selectedShifts.reduce((sum, s) => sum + calcHours(s.in, s.out) * s.rate, 0);
+  const totalPoints = selectedShifts.reduce((sum, s) => sum + (s.points || 0), 0);
+
+  const submit = () => {
+    setWithdrawRequest({
+      shifts: selectedShifts,
+      total: totalPay,
+      hours: totalHours,
+      points: totalPoints,
+    });
+    goTo('withdraw-summary');
+  };
+
+  return (
+    <div style={{ padding: '0 18px 110px' }}>
+      <div style={{ padding: '14px 0 16px' }}>
+        <div style={{ fontSize: 22, fontWeight: 700, color: THEME.c.ink }}>ขอเบิกเงิน</div>
+        <div style={{ fontSize: 12, color: THEME.c.inkMuted, marginTop: 2 }}>เลือกวันที่ต้องการเบิก</div>
+      </div>
+
+      <div style={{
+        position: 'sticky', top: 0, zIndex: 5, marginBottom: 14,
+        borderRadius: 22, padding: 18, color: '#fff',
+        background: `linear-gradient(135deg, ${THEME.c.primary}, ${THEME.c.primaryDeep})`,
+        boxShadow: '0 12px 28px oklch(0.50 0.155 252 / 0.30)',
+      }}>
+        <div style={{ fontSize: 12, opacity: 0.85, marginBottom: 2 }}>ยอดเบิก ({selected.size} กะ)</div>
+        <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: -1, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
+          ฿{fmtTHB(totalPay)}
+        </div>
+        <div style={{ display: 'flex', gap: 14, marginTop: 10, fontSize: 12, opacity: 0.9 }}>
+          <span><Icon name="clock" size={12}/> {totalHours.toFixed(2)} ชม.</span>
+          <span><Icon name="star" size={12}/> {totalPoints} แต้ม</span>
+          <span style={{ marginLeft: 'auto' }}>เฉลี่ย ฿{selectedShifts.length ? fmtTHB(totalPay / selectedShifts.length) : '0.00'}/กะ</span>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', padding: '4px 4px 12px' }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: THEME.c.ink, flex: 1 }}>
+          {unpaid.length} กะที่ยังไม่ได้เบิก
+        </div>
+        <button onClick={() => setSelected(selected.size === unpaid.length ? new Set() : new Set(unpaid.map(s => s.id)))} style={{
+          background: 'none', border: 'none', color: THEME.c.primaryInk, fontWeight: 600,
+          fontSize: 12, fontFamily: 'inherit', cursor: 'pointer',
+        }}>
+          {selected.size === unpaid.length ? 'ล้างทั้งหมด' : 'เลือกทั้งหมด'}
+        </button>
+      </div>
+
+      <Card pad={0} style={{ overflow: 'hidden', marginBottom: 14 }}>
+        {unpaid.map((s, i) => (
+          <SelectableShift key={s.id} shift={s} selected={selected.has(s.id)} onToggle={() => toggle(s.id)} last={i === unpaid.length - 1}/>
+        ))}
+      </Card>
+
+      <SectionLabel>โอนเข้าบัญชี</SectionLabel>
+      <Card pad={14} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+        <div style={{
+          width: 40, height: 40, borderRadius: 11, background: '#0F8B3C',
+          color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontWeight: 700, fontSize: 13,
+        }}>K</div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: THEME.c.ink }}>{DATA.me.bank.name}</div>
+          <div style={{ fontSize: 12, color: THEME.c.inkMuted, fontVariantNumeric: 'tabular-nums' }}>
+            {DATA.me.bank.account} · {DATA.me.bank.holder}
+          </div>
+        </div>
+        <button style={{ background: 'none', border: 'none', color: THEME.c.primaryInk, fontWeight: 600, fontSize: 12, fontFamily: 'inherit', cursor: 'pointer' }}>
+          เปลี่ยน
+        </button>
+      </Card>
+
+      <Btn full size="lg" onClick={submit} disabled={selected.size === 0}>
+        ดูสรุปและส่งคำขอ <Icon name="arrow" size={18}/>
+      </Btn>
+    </div>
+  );
+}
+
+function buildSummaryText(req) {
+  const lines = req.shifts.map(s => {
+    const hours = calcHours(s.in, s.out);
+    const pay = hours * s.rate;
+    return `${s.date} ➡️ ${s.in} - ${s.out} (${s.rate}฿, ${s.points} แต้ม) ได้ ${pay.toFixed(2)} บาท`;
+  });
+  return [
+    '📌รวมตารางงาน🗓️',
+    '',
+    ...lines,
+    '',
+    `💰 รวมทั้งหมด ${req.total.toFixed(2)} บาท`,
+    '',
+    `🏦 ${DATA.me.bank.name} (${DATA.me.bank.short})`,
+    `เลขที่บัญชี ${DATA.me.bank.account}`,
+    `ชื่อบัญชี ${DATA.me.bank.holder}`,
+  ].join('\n');
+}
+
+function WithdrawSummaryScreen({ withdrawRequest, goTo, dispatch }) {
+  const [copied, setCopied] = useState(false);
+  const [sent, setSent] = useState(false);
+  if (!withdrawRequest) {
+    return <div style={{ padding: 24 }}>ไม่มีคำขอเบิก</div>;
+  }
+  const text = buildSummaryText(withdrawRequest);
+
+  const copy = () => {
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  const send = () => {
+    dispatch({ type: 'submitWithdrawal', request: withdrawRequest });
+    setSent(true);
+    setTimeout(() => goTo('home'), 1500);
+  };
+
+  if (sent) {
+    return (
+      <div style={{ padding: 32, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        <div style={{
+          width: 84, height: 84, borderRadius: 999,
+          background: `linear-gradient(135deg, ${THEME.c.primary}, ${THEME.c.primaryDeep})`,
+          color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          marginBottom: 20, boxShadow: THEME.shadow.glow,
+        }}>
+          <Icon name="check" size={42} strokeWidth={3}/>
+        </div>
+        <div style={{ fontSize: 22, fontWeight: 700, color: THEME.c.ink, marginBottom: 8 }}>ส่งคำขอเบิกแล้ว</div>
+        <div style={{ fontSize: 14, color: THEME.c.inkMuted, lineHeight: 1.6, maxWidth: 280 }}>
+          หัวหน้าได้รับแจ้งเตือนแล้ว<br/>เงินจะโอนภายใน 24 ชั่วโมง
+        </div>
+        <Pill tone="primary" size="md" style={{ marginTop: 18 }}>
+          คำขอ #W-2026-{Math.floor(Math.random() * 90 + 10)}
+        </Pill>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ padding: '0 18px 24px' }}>
+      <div style={{ padding: '12px 0 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
+        <button onClick={() => goTo('withdraw')} style={{
+          width: 40, height: 40, borderRadius: 12, background: '#fff', border: 'none', cursor: 'pointer',
+          boxShadow: THEME.shadow.xs, display: 'flex', alignItems: 'center', justifyContent: 'center', color: THEME.c.ink,
+        }}><Icon name="arrowL" size={18}/></button>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 17, fontWeight: 700, color: THEME.c.ink }}>ตรวจสอบและส่ง</div>
+          <div style={{ fontSize: 12, color: THEME.c.inkMuted }}>คัดลอกข้อความนี้ หรือกดส่งให้หัวหน้า</div>
+        </div>
+      </div>
+
+      <Card pad={0} style={{
+        marginBottom: 14, overflow: 'hidden',
+        background: `linear-gradient(180deg, ${THEME.c.surface}, oklch(0.985 0.012 245))`,
+      }}>
+        <div style={{
+          padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          borderBottom: `1px solid ${THEME.c.borderSoft}`,
+        }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: THEME.c.inkMuted, letterSpacing: 0.3, textTransform: 'uppercase' }}>
+            ข้อความสรุปอัตโนมัติ
+          </div>
+          <button onClick={copy} style={{
+            background: copied ? THEME.c.mint : THEME.c.ink, color: '#fff', border: 'none',
+            borderRadius: 999, padding: '6px 12px', fontSize: 11.5, fontWeight: 600, cursor: 'pointer',
+            display: 'flex', alignItems: 'center', gap: 5, fontFamily: 'inherit',
+            transition: 'background 200ms',
+          }}>
+            <Icon name={copied ? 'check' : 'copy'} size={13}/> {copied ? 'คัดลอกแล้ว' : 'คัดลอก'}
+          </button>
+        </div>
+        <pre style={{
+          margin: 0, padding: '16px 18px', fontFamily: THEME.font,
+          fontSize: 13.5, lineHeight: 1.65, color: THEME.c.ink,
+          whiteSpace: 'pre-wrap', wordBreak: 'break-word',
+        }}>{text}</pre>
+      </Card>
+
+      <Card pad={0} style={{ overflow: 'hidden', marginBottom: 14 }}>
+        <div style={{ display: 'flex' }}>
+          <Stat label="กะ" value={withdrawRequest.shifts.length} unit="กะ" tone="primary"/>
+          <Divider/>
+          <Stat label="ชั่วโมง" value={withdrawRequest.hours.toFixed(2)} unit="ชม." tone="mint"/>
+          <Divider/>
+          <Stat label="แต้ม" value={withdrawRequest.points} unit="แต้ม" tone="peach"/>
+        </div>
+        <div style={{
+          padding: '14px 18px', borderTop: `1px solid ${THEME.c.borderSoft}`,
+          display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
+        }}>
+          <span style={{ fontSize: 13, color: THEME.c.inkMuted }}>ยอดสุทธิที่จะได้รับ</span>
+          <span style={{ fontSize: 22, fontWeight: 700, color: THEME.c.ink, fontVariantNumeric: 'tabular-nums' }}>
+            ฿{fmtTHB(withdrawRequest.total)}
+          </span>
+        </div>
+      </Card>
+
+      <Btn full size="lg" onClick={send}>
+        <Icon name="arrow" size={18}/> ส่งคำขอให้หัวหน้า
+      </Btn>
+      <button onClick={() => goTo('withdraw')} style={{
+        width: '100%', padding: '14px 0', marginTop: 6, background: 'none', border: 'none', cursor: 'pointer',
+        color: THEME.c.inkMuted, fontSize: 13, fontFamily: 'inherit',
+      }}>แก้ไขรายการ</button>
+    </div>
+  );
+}
+
+function PointsSheet({ open, onClose, state, dispatch }) {
+  const [points, setPoints] = useState(80);
+  if (!open) return null;
+  return (
+    <>
+      <div onClick={onClose} style={{
+        position: 'absolute', inset: 0, background: 'rgba(15, 25, 50, 0.4)', zIndex: 90,
+        animation: 'hr-fade 200ms ease-out',
+      }}/>
+      <div style={{
+        position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 100,
+        background: THEME.c.surface, borderRadius: '28px 28px 0 0', padding: '14px 20px 32px',
+        animation: 'hr-slideup 280ms cubic-bezier(.2,.7,.2,1)',
+      }}>
+        <div style={{ width: 36, height: 4, background: THEME.c.border, borderRadius: 2, margin: '0 auto 16px' }}/>
+        <div style={{ fontSize: 18, fontWeight: 700, color: THEME.c.ink, marginBottom: 14 }}>บันทึกแต้มขายวันนี้</div>
+        <div style={{
+          padding: 20, borderRadius: 20,
+          background: points >= 80 ? THEME.c.mintSoft : THEME.c.primarySoft,
+          textAlign: 'center', marginBottom: 14,
+        }}>
+          <div style={{ fontSize: 12, color: THEME.c.inkMuted, marginBottom: 2 }}>แต้มขายวันนี้</div>
+          <div style={{
+            fontSize: 56, fontWeight: 700,
+            color: points >= 80 ? THEME.c.mintDeep : THEME.c.primaryInk,
+            letterSpacing: -2, fontVariantNumeric: 'tabular-nums', lineHeight: 1,
+          }}>{points}</div>
+          <div style={{ fontSize: 12, color: THEME.c.inkMuted, marginTop: 6 }}>
+            {points >= 80 ? '🎉 ถึงเป้าวันนี้แล้ว!' : `อีก ${80 - points} แต้ม ถึงเป้า`}
+          </div>
+        </div>
+        <input type="range" min={0} max={150} value={points} onChange={e => setPoints(parseInt(e.target.value))} style={{
+          width: '100%', accentColor: THEME.c.primary, marginBottom: 14,
+        }}/>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <Btn kind="ghost" size="md" onClick={onClose} style={{ flex: 1 }}>ยกเลิก</Btn>
+          <Btn size="md" onClick={onClose} style={{ flex: 2 }}>บันทึก {points} แต้ม</Btn>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function mobileReducer(state, action) {
+  switch (action.type) {
+    case 'checkin': {
+      const newShift = {
+        id: 'live', date: '28/05/69', in: '16:32', out: null,
+        rate: 40, points: null, status: 'working',
+      };
+      const others = state.shifts.filter(s => s.status !== 'working');
+      return { ...state, shifts: [newShift, ...others] };
+    }
+    case 'checkout': {
+      return {
+        ...state,
+        shifts: state.shifts.map(s =>
+          s.status === 'working' ? { ...s, out: action.out, points: action.points, status: 'done', paid: false } : s
+        ),
+      };
+    }
+    case 'submitWithdrawal': {
+      const ids = new Set(action.request.shifts.map(s => s.id));
+      return {
+        ...state,
+        shifts: state.shifts.map(s => ids.has(s.id) ? { ...s, paid: true } : s),
+      };
+    }
+    default: return state;
+  }
+}
+
+function MobileApp({ initialScreen = 'home', autoCheckin = false }) {
+  const showLogin = initialScreen === 'login-demo';
+  const [authed, setAuthed] = useState(!showLogin);
+  const [screen, setScreen] = useState(showLogin ? 'home' : initialScreen);
+
+  const seedShifts = React.useMemo(() => {
+    if (autoCheckin) {
+      const active = { id: 'live', date: '28/05/69', in: '16:32', out: null, rate: 40, points: null, status: 'working' };
+      return [active, ...DATA.shifts.filter(s => s.status !== 'working')];
+    }
+    return DATA.shifts;
+  }, [autoCheckin]);
+  const [state, dispatch] = useReducer(mobileReducer, { shifts: seedShifts });
+
+  const [withdrawRequest, setWithdrawRequest] = useState(() => {
+    if (initialScreen === 'withdraw-summary') {
+      const picked = DATA.shifts.filter(s => s.status === 'done' && !s.paid).slice(0, 3);
+      const hours = picked.reduce((sum, s) => sum + calcHours(s.in, s.out), 0);
+      const total = picked.reduce((sum, s) => sum + calcHours(s.in, s.out) * s.rate, 0);
+      const points = picked.reduce((sum, s) => sum + (s.points || 0), 0);
+      return { shifts: picked, hours, total, points };
+    }
+    return null;
+  });
+  const [sheet, setSheet] = useState(null);
+
+  const activeTab = screen === 'withdraw-summary' ? 'withdraw' : screen;
+  const handleTab = (k) => setScreen(k);
+
+  if (!authed) {
+    return (
+      <IOSDevice>
+        <LoginScreen onLogin={() => setAuthed(true)}/>
+      </IOSDevice>
+    );
+  }
+
+  let content;
+  switch (screen) {
+    case 'home':       content = <HomeScreen state={state} dispatch={dispatch} goTo={setScreen} openSheet={setSheet}/>; break;
+    case 'checkin':    content = <CheckinScreen state={state} dispatch={dispatch} goTo={setScreen}/>; break;
+    case 'checkout':   content = <CheckoutSummary state={state} dispatch={dispatch} goTo={setScreen}/>; break;
+    case 'history':    content = <HistoryScreen state={state} goTo={setScreen}/>; break;
+    case 'withdraw':   content = <WithdrawScreen state={state} dispatch={dispatch} goTo={setScreen} setWithdrawRequest={setWithdrawRequest}/>; break;
+    case 'withdraw-summary': content = <WithdrawSummaryScreen withdrawRequest={withdrawRequest} dispatch={dispatch} goTo={setScreen}/>; break;
+    case 'notifications': content = <NotificationsScreen goTo={setScreen}/>; break;
+    case 'profile':    content = <ProfileScreen goTo={setScreen} onLogout={() => setAuthed(false)}/>; break;
+    default: content = <div style={{ padding: 24 }}>404</div>;
+  }
+
+  const hideNav = ['checkin','checkout','withdraw-summary'].includes(screen);
+
+  return (
+    <IOSDevice>
+      <div style={{
+        position: 'relative', height: '100%', overflow: 'hidden',
+        background: THEME.c.appBg, color: THEME.c.ink,
+        fontFamily: THEME.font,
+      }}>
+        <div style={{
+          position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden',
+          paddingTop: 56,
+          WebkitOverflowScrolling: 'touch',
+        }}>
+          {content}
+        </div>
+        {!hideNav && <BottomNav active={activeTab} onChange={handleTab}/>}
+        <PointsSheet open={sheet === 'points'} onClose={() => setSheet(null)} state={state} dispatch={dispatch}/>
+      </div>
+    </IOSDevice>
+  );
+}
+
+Object.assign(window, { WithdrawScreen, WithdrawSummaryScreen, PointsSheet, MobileApp, buildSummaryText });
+</script>
+
+<script type="text/babel" data-presets="env,react">
+// admin desktop dashboard
+
+function BranchSwitcher({ value, branches, onChange }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ position: 'relative' }}>
+      <button onClick={() => setOpen(!open)} style={{
+        width: '100%', padding: '10px 12px', borderRadius: 12,
+        background: THEME.c.surfaceAlt, border: `1px solid ${THEME.c.borderSoft}`,
+        display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontFamily: 'inherit',
+      }}>
+        <div style={{
+          width: 24, height: 24, borderRadius: 7, background: THEME.c.primarySoft,
+          color: THEME.c.primaryInk, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}><Icon name="branch" size={13}/></div>
+        <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
+          <div style={{ fontSize: 10, color: THEME.c.inkMuted, lineHeight: 1 }}>สาขา</div>
+          <div style={{ fontSize: 12.5, fontWeight: 600, color: THEME.c.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</div>
+        </div>
+        <Icon name="chevronD" size={14} stroke={THEME.c.inkFaint}/>
+      </button>
+      {open && (
+        <div style={{
+          position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 6, zIndex: 50,
+          background: '#fff', borderRadius: 14, boxShadow: THEME.shadow.lg, padding: 6,
+        }}>
+          {branches.map(b => (
+            <button key={b} onClick={() => { onChange(b); setOpen(false); }} style={{
+              display: 'block', width: '100%', textAlign: 'left', padding: '8px 10px',
+              borderRadius: 8, border: 'none', background: b === value ? THEME.c.primarySoft : 'transparent',
+              color: THEME.c.ink, fontSize: 12.5, fontFamily: 'inherit', cursor: 'pointer',
+            }}>{b}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Sidebar({ active, onChange, branch, branches, onBranchChange }) {
+  const items = [
+    { k: 'overview',    label: 'ภาพรวมวันนี้',     icon: 'home' },
+    { k: 'payroll',     label: 'เงินเดือน',         icon: 'money' },
+    { k: 'withdrawals', label: 'อนุมัติเบิกเงิน',   icon: 'wallet', badge: 2 },
+    { k: 'staff',       label: 'พนักงาน',          icon: 'user' },
+    { k: 'incentive',   label: 'กฎ Incentive',     icon: 'star' },
+    { k: 'reports',     label: 'รายงาน',           icon: 'chart' },
+  ];
+  return (
+    <aside style={{
+      width: 248, flexShrink: 0, background: '#fff', borderRight: `1px solid ${THEME.c.border}`,
+      display: 'flex', flexDirection: 'column', padding: '20px 14px',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px 18px' }}>
+        <div style={{
+          width: 36, height: 36, borderRadius: 11,
+          background: `linear-gradient(135deg, ${THEME.c.primary}, ${THEME.c.primaryDeep})`,
+          color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontWeight: 700, fontSize: 14, boxShadow: THEME.shadow.glow,
+        }}>นม</div>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: THEME.c.ink, lineHeight: 1.2 }}>{DATA.shop.name}</div>
+          <div style={{ fontSize: 11, color: THEME.c.inkMuted }}>{DATA.shop.nameEn}</div>
+        </div>
+      </div>
+      <div style={{ marginBottom: 18, padding: '0 4px' }}>
+        <BranchSwitcher value={branch} branches={branches} onChange={onBranchChange}/>
+      </div>
+      <nav style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {items.map(it => (
+          <button key={it.k} onClick={() => onChange(it.k)} style={{
+            display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px',
+            background: active === it.k ? THEME.c.primarySoft : 'transparent',
+            border: 'none', borderRadius: 11, cursor: 'pointer', fontFamily: 'inherit',
+            color: active === it.k ? THEME.c.primaryInk : THEME.c.ink,
+            fontSize: 13.5, fontWeight: active === it.k ? 600 : 500,
+            transition: 'background 120ms',
+          }}>
+            <Icon name={it.icon} size={18} strokeWidth={active === it.k ? 2 : 1.7}/>
+            <span style={{ flex: 1, textAlign: 'left' }}>{it.label}</span>
+            {it.badge && (
+              <span style={{
+                background: THEME.c.peachDeep, color: '#fff', fontSize: 10, fontWeight: 700,
+                padding: '2px 7px', borderRadius: 999, lineHeight: 1.4,
+              }}>{it.badge}</span>
+            )}
+          </button>
+        ))}
+      </nav>
+      <div style={{ flex: 1 }}/>
+      <div style={{
+        margin: '0 4px 12px', padding: 14, borderRadius: 16,
+        background: `linear-gradient(160deg, ${THEME.c.peachSoft}, oklch(0.97 0.04 30))`,
+      }}>
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: THEME.c.ink, marginBottom: 4 }}>🌸 อัปเดตใหม่!</div>
+        <div style={{ fontSize: 11.5, color: THEME.c.inkMuted, lineHeight: 1.45, marginBottom: 8 }}>
+          ดูอันดับพนักงานตามแต้มได้แล้วในแท็บรายงาน
+        </div>
+        <a style={{ fontSize: 11.5, fontWeight: 600, color: THEME.c.peachDeep, cursor: 'pointer' }}>เปิดดู →</a>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 8px', borderRadius: 12, background: THEME.c.surfaceAlt }}>
+        <Avatar char="ม" size={32} tone="mint"/>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontSize: 12.5, fontWeight: 600, color: THEME.c.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>คุณมาลี (เจ้าของ)</div>
+          <div style={{ fontSize: 10.5, color: THEME.c.inkMuted }}>owner@baanwan.co</div>
+        </div>
+        <Icon name="chevronD" size={14} stroke={THEME.c.inkFaint}/>
+      </div>
+    </aside>
+  );
+}
+
+function Topbar({ title, subtitle }) {
+  return (
+    <div style={{
+      height: 64, borderBottom: `1px solid ${THEME.c.border}`, background: '#fff',
+      display: 'flex', alignItems: 'center', padding: '0 28px', gap: 16, flexShrink: 0,
+    }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 18, fontWeight: 700, color: THEME.c.ink, lineHeight: 1.2 }}>{title}</div>
+        {subtitle && <div style={{ fontSize: 12, color: THEME.c.inkMuted }}>{subtitle}</div>}
+      </div>
+      <div style={{
+        height: 38, width: 280, borderRadius: 11, background: THEME.c.surfaceAlt,
+        border: `1px solid ${THEME.c.borderSoft}`,
+        display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px',
+        color: THEME.c.inkMuted,
+      }}>
+        <Icon name="search" size={15}/>
+        <input placeholder="ค้นหาพนักงาน, เลขใบเบิก..." style={{
+          flex: 1, border: 'none', background: 'transparent', fontFamily: 'inherit',
+          fontSize: 13, color: THEME.c.ink, outline: 'none',
+        }}/>
+        <kbd style={{
+          fontSize: 10, color: THEME.c.inkFaint, padding: '2px 6px', borderRadius: 4,
+          background: '#fff', border: `1px solid ${THEME.c.borderSoft}`, fontFamily: THEME.mono,
+        }}>⌘K</kbd>
+      </div>
+      <div style={{ fontSize: 12.5, color: THEME.c.inkMuted, padding: '0 4px' }}>
+        วันพฤหัสบดี · 28 พ.ค. 2569
+      </div>
+      <button style={{
+        width: 38, height: 38, borderRadius: 11, background: THEME.c.surfaceAlt,
+        border: `1px solid ${THEME.c.borderSoft}`, cursor: 'pointer', color: THEME.c.ink,
+        display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative',
+      }}>
+        <Icon name="bell" size={16}/>
+        <span style={{ position: 'absolute', top: 8, right: 9, width: 7, height: 7, borderRadius: 4, background: THEME.c.peachDeep, border: '2px solid #fff' }}/>
+      </button>
+    </div>
+  );
+}
+
+function Kpi({ tone, icon, label, value, sub, trend, trendUp, progress }) {
+  const toneFg = { primary: THEME.c.primaryInk, mint: THEME.c.mintDeep, peach: THEME.c.peachDeep, lavender: 'oklch(0.45 0.13 295)' }[tone];
+  const toneBg = { primary: THEME.c.primarySoft, mint: THEME.c.mintSoft, peach: THEME.c.peachSoft, lavender: THEME.c.lavenderSoft }[tone];
+  return (
+    <Card pad={18}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+        <div style={{
+          width: 34, height: 34, borderRadius: 10, background: toneBg, color: toneFg,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}><Icon name={icon} size={17}/></div>
+        <div style={{ fontSize: 12.5, color: THEME.c.inkMuted, fontWeight: 500 }}>{label}</div>
+        {trend && (
+          <div style={{
+            marginLeft: 'auto', fontSize: 10.5, fontWeight: 600,
+            color: trendUp ? THEME.c.mintDeep : THEME.c.peachDeep,
+            background: trendUp ? THEME.c.mintSoft : THEME.c.peachSoft,
+            padding: '2px 7px', borderRadius: 999,
+          }}>{trend}</div>
+        )}
+      </div>
+      <div style={{ fontSize: 28, fontWeight: 700, color: THEME.c.ink, letterSpacing: -0.5, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{value}</div>
+      <div style={{ fontSize: 11.5, color: THEME.c.inkMuted, marginTop: 6 }}>{sub}</div>
+      {progress != null && (
+        <div style={{ height: 5, borderRadius: 3, background: THEME.c.borderSoft, marginTop: 10, overflow: 'hidden' }}>
+          <div style={{ height: '100%', width: `${progress * 100}%`, background: toneFg, borderRadius: 3 }}/>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function CardHeader({ title, sub, action }) {
+  return (
+    <div style={{
+      padding: '16px 20px 14px', display: 'flex', alignItems: 'center', gap: 12,
+      borderBottom: `1px solid ${THEME.c.borderSoft}`,
+    }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: THEME.c.ink }}>{title}</div>
+        {sub && <div style={{ fontSize: 11.5, color: THEME.c.inkMuted, marginTop: 2 }}>{sub}</div>}
+      </div>
+      {action && (
+        <button style={{
+          background: 'none', border: 'none', color: THEME.c.primaryInk, fontWeight: 600,
+          fontSize: 12, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4,
+        }}>{action} <Icon name="chevron" size={12}/></button>
+      )}
+    </div>
+  );
+}
+
+function LiveStaffRow({ staff, last }) {
+  const tone = staff.status === 'late' ? 'peach' : 'mint';
+  return (
+    <div style={{
+      padding: '12px 20px', display: 'flex', alignItems: 'center', gap: 12,
+      borderBottom: last ? 'none' : `1px solid ${THEME.c.borderSoft}`,
+    }}>
+      <Avatar char={staff.avatar} size={36} tone={tone}/>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13.5, fontWeight: 600, color: THEME.c.ink }}>{staff.nameTh} <span style={{ color: THEME.c.inkFaint, fontWeight: 500 }}>({staff.nick})</span></div>
+        <div style={{ fontSize: 11.5, color: THEME.c.inkMuted }}>{staff.role}</div>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <Pill tone={tone} size="sm">
+          <span style={{ width: 6, height: 6, borderRadius: 3, background: tone === 'mint' ? THEME.c.mintDeep : THEME.c.peachDeep }}/>
+          {staff.status === 'late' ? 'สาย' : 'ในร้าน'}
+        </Pill>
+        <div style={{ fontSize: 12.5, fontWeight: 600, color: THEME.c.ink, fontVariantNumeric: 'tabular-nums', minWidth: 50, textAlign: 'right' }}>
+          {staff.in}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ActivityRow({ time, who, what, tone }) {
+  const toneFg = { primary: THEME.c.primaryInk, mint: THEME.c.mintDeep, peach: THEME.c.peachDeep, lavender: 'oklch(0.45 0.13 295)' }[tone];
+  return (
+    <div style={{ display: 'flex', gap: 12, padding: '10px 0', alignItems: 'center' }}>
+      <div style={{
+        width: 32, fontSize: 10.5, color: THEME.c.inkFaint, fontVariantNumeric: 'tabular-nums',
+        fontFamily: THEME.mono, textAlign: 'right',
+      }}>{time}</div>
+      <div style={{ width: 8, height: 8, borderRadius: 4, background: toneFg, flexShrink: 0 }}/>
+      <div style={{ flex: 1, fontSize: 12.5, color: THEME.c.ink }}>
+        <span style={{ fontWeight: 600 }}>{who}</span>{' '}<span style={{ color: THEME.c.inkMuted }}>{what}</span>
+      </div>
+    </div>
+  );
+}
+
+function WithdrawalRow({ w, last, actions = false, onApprove, onPay }) {
+  const toneMap = { pending: 'peach', approved: 'primary', paid: 'mint' };
+  const labelMap = { pending: 'รออนุมัติ', approved: 'อนุมัติแล้ว', paid: 'จ่ายแล้ว' };
+  return (
+    <div style={{
+      padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 12,
+      borderBottom: last ? 'none' : `1px solid ${THEME.c.borderSoft}`,
+    }}>
+      <Avatar char={w.emp.charAt(0)} size={38}/>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13.5, fontWeight: 600, color: THEME.c.ink }}>{w.emp}</div>
+        <div style={{ fontSize: 11.5, color: THEME.c.inkMuted, fontFamily: THEME.mono }}>{w.id} · {w.bank}</div>
+      </div>
+      <div style={{ textAlign: 'right' }}>
+        <div style={{ fontSize: 14.5, fontWeight: 700, color: THEME.c.ink, fontVariantNumeric: 'tabular-nums' }}>฿{fmtTHB(w.amount)}</div>
+        <div style={{ fontSize: 11, color: THEME.c.inkMuted, marginTop: 2 }}>{w.days} กะ · {w.requested}</div>
+      </div>
+      {actions ? (
+        <div style={{ display: 'flex', gap: 6 }}>
+          {w.status === 'pending' && <>
+            <Btn kind="ghost" size="sm" onClick={() => onApprove?.(w.id)}>ปฏิเสธ</Btn>
+            <Btn size="sm" onClick={() => onApprove?.(w.id)}>อนุมัติ</Btn>
+          </>}
+          {w.status === 'approved' && <Btn kind="dark" size="sm" onClick={() => onPay?.(w.id)}>ทำเครื่องหมายว่าจ่ายแล้ว</Btn>}
+          {w.status === 'paid' && <Pill tone="mint" size="sm">✓ เสร็จสิ้น</Pill>}
+        </div>
+      ) : (
+        <Pill tone={toneMap[w.status]} size="sm">{labelMap[w.status]}</Pill>
+      )}
+    </div>
+  );
+}
+
+function MiniStat({ label, value, tone }) {
+  const toneFg = { primary: THEME.c.primaryInk, mint: THEME.c.mintDeep, peach: THEME.c.peachDeep }[tone];
+  return (
+    <div>
+      <div style={{ fontSize: 10.5, color: THEME.c.inkFaint, marginBottom: 2 }}>{label}</div>
+      <div style={{ fontSize: 12.5, fontWeight: 700, color: toneFg }}>{value}</div>
+    </div>
+  );
+}
+
+function BarChart({ data, max, unit = '', highlightLast = false, height = 130 }) {
+  const m = max || Math.max(...data);
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height, paddingTop: 4 }}>
+      {data.map((v, i) => {
+        const h = (v / m) * 100;
+        const last = i === data.length - 1;
+        return (
+          <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+            <div style={{ flex: 1, width: '100%', display: 'flex', alignItems: 'flex-end' }}>
+              <div style={{
+                width: '100%', height: `${h}%`, borderRadius: 6,
+                background: last && highlightLast
+                  ? `linear-gradient(180deg, ${THEME.c.primary}, ${THEME.c.primaryDeep})`
+                  : `linear-gradient(180deg, oklch(0.85 0.05 250), oklch(0.72 0.08 250))`,
+                position: 'relative',
+              }}>
+                {last && highlightLast && (
+                  <div style={{
+                    position: 'absolute', top: -22, left: '50%', transform: 'translateX(-50%)',
+                    background: THEME.c.ink, color: '#fff', fontSize: 10, fontWeight: 600,
+                    padding: '2px 6px', borderRadius: 5, whiteSpace: 'nowrap',
+                  }}>{v}{unit && ' ' + unit}</div>
+                )}
+              </div>
+            </div>
+            <div style={{ fontSize: 9, color: THEME.c.inkFaint }}>{i + 15}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function LineChart({ data, height = 140 }) {
+  const max = Math.max(...data); const min = Math.min(...data);
+  const range = max - min || 1;
+  const W = 500; const H = height;
+  const pts = data.map((v, i) => ({
+    x: (i / (data.length - 1)) * W,
+    y: H - 10 - ((v - min) / range) * (H - 24),
+  }));
+  const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+  const area = `${d} L ${W} ${H} L 0 ${H} Z`;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width: '100%', height: H, display: 'block' }}>
+      <defs>
+        <linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="oklch(0.66 0.135 250)" stopOpacity="0.30"/>
+          <stop offset="100%" stopColor="oklch(0.66 0.135 250)" stopOpacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d={area} fill="url(#lineGrad)"/>
+      <path d={d} fill="none" stroke="oklch(0.55 0.16 252)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+      {pts.map((p, i) => i === pts.length - 1 && (
+        <circle key={i} cx={p.x} cy={p.y} r="5" fill="#fff" stroke="oklch(0.55 0.16 252)" strokeWidth="2.5"/>
+      ))}
+    </svg>
+  );
+}
+
+function Table({ cols, children }) {
+  return (
+    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+      <thead>
+        <tr style={{ background: THEME.c.surfaceAlt }}>
+          {cols.map((c, i) => (
+            <th key={i} style={{
+              textAlign: 'left',
+              padding: '11px 18px', fontSize: 11.5, fontWeight: 600, color: THEME.c.inkMuted,
+              textTransform: 'uppercase', letterSpacing: 0.4,
+            }}>{c}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>{children}</tbody>
+    </table>
+  );
+}
+
+function Td({ children, mono }) {
+  return <td style={{ padding: '12px 18px', color: THEME.c.ink, fontFamily: mono ? THEME.mono : 'inherit', fontVariantNumeric: mono ? 'tabular-nums' : 'normal', fontSize: mono ? 12.5 : 13 }}>{children}</td>;
+}
+
+function RowBtn({ icon }) {
+  return (
+    <button style={{
+      width: 28, height: 28, borderRadius: 8, background: THEME.c.surfaceAlt,
+      border: `1px solid ${THEME.c.borderSoft}`, cursor: 'pointer',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      color: THEME.c.inkMuted, fontFamily: 'inherit',
+    }}><Icon name={icon} size={13}/></button>
+  );
+}
+
+function OverviewSection() {
+  const inToday = DATA.staff.filter(s => s.status === 'in' || s.status === 'late').length;
+  const lateToday = DATA.staff.filter(s => s.status === 'late').length;
+  return (
+    <div style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+        <Kpi tone="primary" icon="user" label="เข้างานวันนี้" value={inToday} sub={`จากทั้งหมด ${DATA.staff.length} คน`} trend="+1 vs เมื่อวาน"/>
+        <Kpi tone="peach"  icon="clock" label="มาสาย" value={lateToday} sub={`เฉลี่ยสาย 18 นาที`} trend="-1 vs เมื่อวาน" trendUp={true}/>
+        <Kpi tone="mint"   icon="money" label="ค่าแรงวันนี้" value={`฿${fmtTHB(2640)}`} sub="6 พนักงาน × 6.6 ชม."/>
+        <Kpi tone="lavender" icon="star" label="แต้มขายวันนี้" value="423" sub="เป้า 600 · ทำได้ 70%" progress={0.7}/>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 14 }}>
+        <Card pad={0} style={{ overflow: 'hidden' }}>
+          <CardHeader title="พนักงานที่อยู่ในร้าน" sub="อัปเดต real-time จาก GPS" action="ดูทั้งหมด"/>
+          <div>
+            {DATA.staff.filter(s => s.status === 'in' || s.status === 'late').map((s, i, arr) => (
+              <LiveStaffRow key={s.id} staff={s} last={i === arr.length - 1}/>
+            ))}
+          </div>
+        </Card>
+
+        <Card pad={0} style={{ overflow: 'hidden' }}>
+          <CardHeader title="แนวโน้มการเข้างาน" sub="14 วันที่ผ่านมา"/>
+          <div style={{ padding: 18 }}>
+            <BarChart data={DATA.attendanceTrend} max={6} unit="คน" highlightLast/>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14, paddingTop: 14, borderTop: `1px solid ${THEME.c.borderSoft}` }}>
+              <MiniStat label="เฉลี่ย" value="4.9 คน/วัน" tone="primary"/>
+              <MiniStat label="สูงสุด" value="6 คน · 21 พ.ค." tone="mint"/>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 14 }}>
+        <Card pad={0} style={{ overflow: 'hidden' }}>
+          <CardHeader title="คำขอเบิกเงินที่รอดำเนินการ" sub="2 คำขอใหม่" action="ไปที่หน้าอนุมัติ"/>
+          <div>
+            {DATA.withdrawals.filter(w => w.status === 'pending').map((w, i, arr) => (
+              <WithdrawalRow key={w.id} w={w} last={i === arr.length - 1}/>
+            ))}
+          </div>
+        </Card>
+
+        <Card pad={0} style={{ overflow: 'hidden' }}>
+          <CardHeader title="กิจกรรมล่าสุด"/>
+          <div style={{ padding: '4px 18px 18px' }}>
+            {[
+              { time: '16:32', who: 'ปาล์ม', what: 'เช็คอินเข้างาน', tone: 'mint' },
+              { time: '15:18', who: 'หญิง', what: 'เช็คอินเข้างาน (สาย 18 นาที)', tone: 'peach' },
+              { time: '15:02', who: 'พี',  what: 'เช็คอินเข้างาน', tone: 'mint' },
+              { time: '14:58', who: 'แนน', what: 'เช็คอินเข้างาน', tone: 'mint' },
+              { time: '13:14', who: 'แนน', what: 'ขอเบิก ฿2,400 (6 กะ)', tone: 'primary' },
+              { time: '12:01', who: 'เต้',  what: 'ขอลาวันนี้', tone: 'lavender' },
+            ].map((a, i) => (
+              <ActivityRow key={i} {...a}/>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { Sidebar, Topbar, OverviewSection, Kpi, CardHeader, Table, Td, RowBtn, BarChart, LineChart, MiniStat, WithdrawalRow });
+</script>
+
+<script type="text/babel" data-presets="env,react">
+// admin remaining sections + AdminApp router
+
+function PayrollSection() {
+  const totalHours = DATA.staff.reduce((s, x) => s + x.hours, 0);
+  const totalCost = DATA.staff.reduce((s, x) => s + x.hours * x.rate, 0);
+  const totalIncentive = 1840;
+
+  return (
+    <div style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
+        <Kpi tone="primary" icon="money" label="ค่าแรงรวมเดือนนี้" value={`฿${fmtTHB(totalCost)}`} sub={`${totalHours.toFixed(1)} ชม. × เฉลี่ย ฿40.5`}/>
+        <Kpi tone="peach"   icon="star"  label="Incentive รวม" value={`฿${fmtTHB(totalIncentive)}`} sub="โบนัสจากแต้มขาย"/>
+        <Kpi tone="mint"    icon="wallet" label="เบิกแล้วเดือนนี้" value="฿8,420.50" sub={`จากทั้งหมด ฿${fmtTHB(totalCost + totalIncentive)}`} progress={0.42}/>
+      </div>
+
+      <Card pad={0} style={{ overflow: 'hidden' }}>
+        <CardHeader title="แนวโน้มค่าแรงรายวัน" sub="พฤษภาคม 2569 · 14 วันที่ผ่านมา" action="ส่งออก Excel"/>
+        <div style={{ padding: '18px 24px 24px' }}>
+          <LineChart data={DATA.payrollTrend}/>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10, padding: '14px 0 0', borderTop: `1px solid ${THEME.c.borderSoft}` }}>
+            <MiniStat label="วันสูงสุด" value={`฿${fmtTHB(Math.max(...DATA.payrollTrend))} · 26 พ.ค.`} tone="primary"/>
+            <MiniStat label="เฉลี่ย/วัน" value={`฿${fmtTHB(DATA.payrollTrend.reduce((a,b)=>a+b)/DATA.payrollTrend.length)}`} tone="mint"/>
+            <MiniStat label="งบประมาณ" value="฿65,000 / เดือน · ใช้ไป 67%" tone="peach"/>
+          </div>
+        </div>
+      </Card>
+
+      <Card pad={0} style={{ overflow: 'hidden' }}>
+        <CardHeader title="สรุปเงินเดือนรายบุคคล" sub={`${DATA.staff.length} พนักงาน`} action="ส่งออก CSV"/>
+        <Table cols={['พนักงาน','ชั่วโมง','ค่าแรง/ชม.','ค่าแรง','แต้ม','Incentive','รวม','สถานะ']}>
+          {DATA.staff.map((s, i) => {
+            const baseWage = s.hours * s.rate;
+            const incentive = Math.max(0, (s.points - 600)) * 1.5;
+            const total = baseWage + incentive;
+            return (
+              <tr key={s.id} style={{ borderTop: i ? `1px solid ${THEME.c.borderSoft}` : 'none' }}>
+                <Td>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <Avatar char={s.avatar} size={32}/>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: THEME.c.ink }}>{s.nameTh}</div>
+                      <div style={{ fontSize: 11, color: THEME.c.inkFaint, fontFamily: THEME.mono }}>{s.id}</div>
+                    </div>
+                  </div>
+                </Td>
+                <Td mono>{s.hours.toFixed(1)} ชม.</Td>
+                <Td mono>฿{s.rate}</Td>
+                <Td mono>฿{fmtTHB(baseWage)}</Td>
+                <Td mono>{s.points}</Td>
+                <Td mono>{incentive > 0 ? <span style={{ color: THEME.c.peachDeep, fontWeight: 600 }}>+฿{fmtTHB(incentive)}</span> : '—'}</Td>
+                <Td><b style={{ color: THEME.c.ink, fontFamily: THEME.mono }}>฿{fmtTHB(total)}</b></Td>
+                <Td>
+                  {s.status === 'in' && <Pill tone="mint" size="xs">ทำงาน</Pill>}
+                  {s.status === 'late' && <Pill tone="peach" size="xs">สาย</Pill>}
+                  {s.status === 'off' && <Pill tone="neutral" size="xs">หยุด</Pill>}
+                </Td>
+              </tr>
+            );
+          })}
+        </Table>
+      </Card>
+    </div>
+  );
+}
+
+function WithdrawalsSection() {
+  const [filter, setFilter] = useState('all');
+  const [list, setList] = useState(DATA.withdrawals);
+  const filtered = list.filter(w => filter === 'all' || w.status === filter);
+
+  const onApprove = (id) => setList(list.map(w => w.id === id ? { ...w, status: 'approved' } : w));
+  const onPay = (id) => setList(list.map(w => w.id === id ? { ...w, status: 'paid' } : w));
+
+  const counts = {
+    all: list.length,
+    pending: list.filter(w => w.status === 'pending').length,
+    approved: list.filter(w => w.status === 'approved').length,
+    paid: list.filter(w => w.status === 'paid').length,
+  };
+
+  return (
+    <div style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+        <Kpi tone="peach" icon="clock" label="รออนุมัติ" value={counts.pending} sub="ต้องดำเนินการ"/>
+        <Kpi tone="primary" icon="check" label="อนุมัติแล้ว" value={counts.approved} sub="รอจ่ายเงิน"/>
+        <Kpi tone="mint" icon="wallet" label="จ่ายแล้วเดือนนี้" value={counts.paid} sub={`฿${fmtTHB(list.filter(w => w.status === 'paid').reduce((s,w) => s + w.amount, 0))}`}/>
+        <Kpi tone="lavender" icon="chart" label="ยอดรวมรอจ่าย" value={`฿${fmtTHB(list.filter(w => w.status !== 'paid').reduce((s,w) => s + w.amount, 0))}`} sub={`${counts.pending + counts.approved} คำขอ`}/>
+      </div>
+
+      <Card pad={0} style={{ overflow: 'hidden' }}>
+        <div style={{
+          padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 12,
+          borderBottom: `1px solid ${THEME.c.borderSoft}`,
+        }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: THEME.c.ink, marginRight: 6 }}>คำขอเบิกเงิน</div>
+          <div style={{ display: 'flex', gap: 4, padding: 3, background: THEME.c.surfaceAlt, borderRadius: 10 }}>
+            {[['all','ทั้งหมด'],['pending','รออนุมัติ'],['approved','อนุมัติแล้ว'],['paid','จ่ายแล้ว']].map(([k, l]) => (
+              <button key={k} onClick={() => setFilter(k)} style={{
+                padding: '6px 12px', borderRadius: 8, border: 'none', fontFamily: 'inherit',
+                background: filter === k ? '#fff' : 'transparent',
+                color: filter === k ? THEME.c.ink : THEME.c.inkMuted,
+                fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                boxShadow: filter === k ? THEME.shadow.xs : 'none',
+              }}>{l} <span style={{ opacity: 0.6, marginLeft: 3 }}>{counts[k]}</span></button>
+            ))}
+          </div>
+          <div style={{ flex: 1 }}/>
+          <Btn kind="ghost" size="sm" icon="download">ส่งออก</Btn>
+        </div>
+        <div>
+          {filtered.map((w, i, arr) => (
+            <WithdrawalRow key={w.id} w={w} last={i === arr.length - 1} actions onApprove={onApprove} onPay={onPay}/>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function StaffSection() {
+  return (
+    <div style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <Card pad={0} style={{ overflow: 'hidden' }}>
+        <CardHeader title={`พนักงานทั้งหมด (${DATA.staff.length} คน)`} sub={`สาขา ${DATA.shop.branch}`} action="+ เพิ่มพนักงาน"/>
+        <Table cols={['พนักงาน','รหัส','ตำแหน่ง','ค่าแรง/ชม.','ชม.เดือนนี้','แต้ม','สถานะ','']}>
+          {DATA.staff.map((s, i) => (
+            <tr key={s.id} style={{ borderTop: i ? `1px solid ${THEME.c.borderSoft}` : 'none' }}>
+              <Td>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <Avatar char={s.avatar} size={36} tone={['primary','mint','peach','lavender'][i % 4]}/>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: THEME.c.ink }}>{s.nameTh}</div>
+                    <div style={{ fontSize: 11, color: THEME.c.inkMuted }}>คุณ{s.nick}</div>
+                  </div>
+                </div>
+              </Td>
+              <Td mono>{s.id}</Td>
+              <Td>{s.role}</Td>
+              <Td>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 9px', background: THEME.c.surfaceAlt, borderRadius: 7, fontFamily: THEME.mono, fontSize: 12.5 }}>
+                  ฿{s.rate} <Icon name="edit" size={11} stroke={THEME.c.inkFaint}/>
+                </div>
+              </Td>
+              <Td mono>{s.hours.toFixed(1)}</Td>
+              <Td mono>{s.points}</Td>
+              <Td>
+                {s.status === 'in' && <Pill tone="mint" size="xs">ทำงาน</Pill>}
+                {s.status === 'late' && <Pill tone="peach" size="xs">สาย</Pill>}
+                {s.status === 'off' && <Pill tone="neutral" size="xs">หยุด</Pill>}
+              </Td>
+              <Td>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  <RowBtn icon="edit"/>
+                  <RowBtn icon="qr"/>
+                </div>
+              </Td>
+            </tr>
+          ))}
+        </Table>
+      </Card>
+    </div>
+  );
+}
+
+function RuleRow({ label, desc, suffix, value, onChange, step, last }) {
+  return (
+    <div style={{
+      padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 16,
+      borderBottom: last ? 'none' : `1px solid ${THEME.c.borderSoft}`,
+    }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13.5, fontWeight: 600, color: THEME.c.ink }}>{label}</div>
+        <div style={{ fontSize: 11.5, color: THEME.c.inkMuted, marginTop: 2 }}>{desc}</div>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <button onClick={() => onChange(Math.max(0, value - step))} style={{
+          width: 28, height: 28, borderRadius: 8, border: `1px solid ${THEME.c.border}`, background: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, color: THEME.c.ink,
+        }}>−</button>
+        <div style={{
+          width: 74, padding: '6px 10px', background: THEME.c.surfaceAlt, borderRadius: 9, textAlign: 'center',
+          fontFamily: THEME.mono, fontSize: 13.5, fontWeight: 700, color: THEME.c.ink,
+        }}>{value}</div>
+        <button onClick={() => onChange(value + step)} style={{
+          width: 28, height: 28, borderRadius: 8, border: `1px solid ${THEME.c.border}`, background: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, color: THEME.c.ink,
+        }}>+</button>
+        <div style={{ fontSize: 11, color: THEME.c.inkMuted, width: 80 }}>{suffix}</div>
+      </div>
+    </div>
+  );
+}
+
+function PreviewRow({ label, before, after, unit, last }) {
+  const diff = after - before;
+  return (
+    <div style={{
+      padding: '12px 0', display: 'flex', alignItems: 'center', gap: 12,
+      borderBottom: last ? 'none' : `1px solid ${THEME.c.borderSoft}`,
+    }}>
+      <div style={{ flex: 1, fontSize: 12.5, color: THEME.c.ink }}>{label}</div>
+      <div style={{ fontFamily: THEME.mono, fontSize: 12, color: THEME.c.inkFaint, textDecoration: 'line-through' }}>฿{before}</div>
+      <Icon name="arrow" size={14} stroke={THEME.c.inkFaint}/>
+      <div style={{ fontFamily: THEME.mono, fontSize: 13, fontWeight: 700, color: diff > 0 ? THEME.c.mintDeep : THEME.c.ink, minWidth: 90, textAlign: 'right' }}>
+        ฿{fmtTHB(after)}
+      </div>
+    </div>
+  );
+}
+
+function IncentiveSection() {
+  const [rules, setRules] = useState({
+    perPoint: 1.5,
+    targetDaily: 80,
+    bonusOnTarget: 50,
+    monthlyTarget: 800,
+    monthlyBonus: 200,
+  });
+
+  return (
+    <div style={{ padding: 28, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+      <Card pad={0} style={{ overflow: 'hidden' }}>
+        <CardHeader title="กฎ Incentive" sub="ใช้กับพนักงานทุกคน"/>
+        <div style={{ padding: '8px 4px' }}>
+          <RuleRow label="โบนัสต่อแต้ม" desc="เริ่มได้รับเมื่อทำแต้มเกิน 600 ต่อเดือน" suffix="บาท / แต้ม" value={rules.perPoint} onChange={v => setRules({ ...rules, perPoint: v })} step={0.5}/>
+          <RuleRow label="เป้าหมายแต้มรายวัน" desc="แต้มขั้นต่ำต่อวันเพื่อรับโบนัส" suffix="แต้ม / วัน" value={rules.targetDaily} onChange={v => setRules({ ...rules, targetDaily: v })} step={5}/>
+          <RuleRow label="โบนัสเมื่อถึงเป้ารายวัน" desc="จ่ายเพิ่มในกะที่ทำถึงเป้า" suffix="บาท / วัน" value={rules.bonusOnTarget} onChange={v => setRules({ ...rules, bonusOnTarget: v })} step={10}/>
+          <RuleRow label="เป้าหมายรายเดือน" desc="แต้มสะสมเพื่อโบนัสก้อนใหญ่" suffix="แต้ม / เดือน" value={rules.monthlyTarget} onChange={v => setRules({ ...rules, monthlyTarget: v })} step={50}/>
+          <RuleRow label="โบนัสรายเดือน" desc="จ่ายเพิ่มเมื่อทำเป้ารายเดือน" suffix="บาท / เดือน" value={rules.monthlyBonus} onChange={v => setRules({ ...rules, monthlyBonus: v })} step={50} last/>
+        </div>
+        <div style={{ padding: '12px 20px', borderTop: `1px solid ${THEME.c.borderSoft}`, display: 'flex', gap: 8 }}>
+          <Btn kind="ghost" size="sm" full>ตั้งค่าเริ่มต้น</Btn>
+          <Btn size="sm" full>บันทึก</Btn>
+        </div>
+      </Card>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <Card pad={0} style={{ overflow: 'hidden' }}>
+          <CardHeader title="ตัวอย่างผลกระทบ" sub="คำนวณจากค่าปัจจุบัน"/>
+          <div style={{ padding: 18 }}>
+            <PreviewRow label="พนักงานทำแต้ม 100 แต้ม/วัน" before={0} after={rules.bonusOnTarget + 20 * rules.perPoint} unit="บาท/วัน"/>
+            <PreviewRow label="พนักงานทำแต้ม 850 แต้ม/เดือน" before={0} after={rules.monthlyBonus + (850 - 600) * rules.perPoint} unit="บาท/เดือน"/>
+            <PreviewRow label="ค่าใช้จ่ายเพิ่มเฉลี่ย/พนักงาน" before={150} after={Math.round(80 + rules.bonusOnTarget * 8 + (200 * rules.perPoint))} unit="บาท/เดือน" last/>
+          </div>
+        </Card>
+
+        <Card pad={18}>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+            <div style={{
+              width: 36, height: 36, borderRadius: 11, background: THEME.c.peachSoft, color: THEME.c.peachDeep,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+            }}><Icon name="info" size={16}/></div>
+            <div>
+              <div style={{ fontSize: 13.5, fontWeight: 700, color: THEME.c.ink, marginBottom: 4 }}>
+                การเปลี่ยนกฎจะมีผลกับกะใหม่เท่านั้น
+              </div>
+              <div style={{ fontSize: 12, color: THEME.c.inkMuted, lineHeight: 1.5 }}>
+                กะที่บันทึกแล้วก่อนหน้านี้จะยังคงคำนวณตามกฎเดิม เพื่อความเป็นธรรมกับพนักงาน
+              </div>
+            </div>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function ReportTile({ title, sub, icon, tone }) {
+  const toneFg = { primary: THEME.c.primaryInk, mint: THEME.c.mintDeep, peach: THEME.c.peachDeep, lavender: 'oklch(0.45 0.13 295)' }[tone];
+  const toneBg = { primary: THEME.c.primarySoft, mint: THEME.c.mintSoft, peach: THEME.c.peachSoft, lavender: THEME.c.lavenderSoft }[tone];
+  return (
+    <Card pad={16} style={{ cursor: 'pointer' }}>
+      <div style={{
+        width: 38, height: 38, borderRadius: 11, background: toneBg, color: toneFg,
+        display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12,
+      }}><Icon name={icon} size={18}/></div>
+      <div style={{ fontSize: 13.5, fontWeight: 700, color: THEME.c.ink }}>{title}</div>
+      <div style={{ fontSize: 11.5, color: THEME.c.inkMuted, marginTop: 3 }}>{sub}</div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}>
+        <Icon name="download" size={15} stroke={THEME.c.inkFaint}/>
+      </div>
+    </Card>
+  );
+}
+
+function RankRow({ rank, staff, max }) {
+  const widthPct = (staff.points / max) * 100;
+  const isTop = rank <= 3;
+  const medals = { 1: '🥇', 2: '🥈', 3: '🥉' };
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '10px 0' }}>
+      <div style={{ width: 32, fontSize: 18, textAlign: 'center', fontWeight: 700, color: isTop ? THEME.c.ink : THEME.c.inkFaint }}>
+        {medals[rank] || `${rank}`}
+      </div>
+      <Avatar char={staff.avatar} size={34} tone={isTop ? 'peach' : 'primary'}/>
+      <div style={{ width: 140 }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: THEME.c.ink }}>{staff.nameTh}</div>
+        <div style={{ fontSize: 11, color: THEME.c.inkMuted }}>{staff.role}</div>
+      </div>
+      <div style={{ flex: 1, position: 'relative' }}>
+        <div style={{ height: 8, borderRadius: 4, background: THEME.c.borderSoft, overflow: 'hidden' }}>
+          <div style={{
+            height: '100%', width: `${widthPct}%`, borderRadius: 4,
+            background: isTop
+              ? `linear-gradient(90deg, ${THEME.c.peach}, ${THEME.c.peachDeep})`
+              : `linear-gradient(90deg, ${THEME.c.primary}, ${THEME.c.primaryDeep})`,
+          }}/>
+        </div>
+      </div>
+      <div style={{ minWidth: 80, textAlign: 'right' }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: THEME.c.ink, fontFamily: THEME.mono, fontVariantNumeric: 'tabular-nums' }}>
+          {staff.points}
+        </div>
+        <div style={{ fontSize: 10.5, color: THEME.c.inkMuted }}>แต้ม</div>
+      </div>
+    </div>
+  );
+}
+
+function ExportCard({ label, sub, icon }) {
+  return (
+    <div style={{
+      padding: 14, borderRadius: 14, border: `1px solid ${THEME.c.borderSoft}`,
+      display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', background: '#fff',
+    }}>
+      <div style={{
+        width: 38, height: 38, borderRadius: 11, background: THEME.c.surfaceAlt,
+        color: THEME.c.inkMuted, display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}><Icon name={icon} size={17}/></div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: THEME.c.ink }}>{label}</div>
+        <div style={{ fontSize: 11.5, color: THEME.c.inkMuted }}>{sub}</div>
+      </div>
+      <Icon name="download" size={16} stroke={THEME.c.primaryInk}/>
+    </div>
+  );
+}
+
+function ReportsSection() {
+  const sortedByPoints = [...DATA.staff].sort((a, b) => b.points - a.points);
+  return (
+    <div style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+        <ReportTile title="รายงานเข้างาน" sub="พฤษภาคม 2569" icon="calendar" tone="primary"/>
+        <ReportTile title="สรุปเงินเดือน" sub="พฤษภาคม 2569" icon="money" tone="mint"/>
+        <ReportTile title="รายงานเบิกเงิน" sub="พฤษภาคม 2569" icon="peach" tone="peach"/>
+        <ReportTile title="รายงานมาสาย" sub="30 วันที่ผ่านมา" icon="clock" tone="lavender"/>
+      </div>
+
+      <Card pad={0} style={{ overflow: 'hidden' }}>
+        <CardHeader title="🏆 อันดับพนักงานยอดเยี่ยม" sub="จัดอันดับตามแต้มขายเดือนนี้"/>
+        <div style={{ padding: '8px 20px 18px' }}>
+          {sortedByPoints.map((s, i) => (
+            <RankRow key={s.id} rank={i + 1} staff={s} max={sortedByPoints[0].points}/>
+          ))}
+        </div>
+      </Card>
+
+      <Card pad={0} style={{ overflow: 'hidden' }}>
+        <CardHeader title="ส่งออกข้อมูล" sub="ดาวน์โหลดเป็นไฟล์ CSV / Excel / Google Sheets"/>
+        <div style={{ padding: 18, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+          <ExportCard label="ตารางเข้างาน + ค่าแรง" sub="พฤษภาคม 2569 · 78 แถว" icon="grid"/>
+          <ExportCard label="รายการเบิกเงิน" sub="พฤษภาคม 2569 · 12 แถว" icon="wallet"/>
+          <ExportCard label="ภาพรวมพนักงาน" sub="6 คน · พร้อมข้อมูลธนาคาร" icon="user"/>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function AdminApp({ initialTab = 'overview' }) {
+  const [tab, setTab] = useState(initialTab);
+  const branches = ['สาขาสยามสแควร์','สาขาเซ็นทรัลเวิลด์','สาขาทองหล่อ','สาขาอารีย์'];
+  const [branch, setBranch] = useState(branches[0]);
+
+  const titles = {
+    overview:    { t: 'ภาพรวมการเข้างาน', s: 'อัปเดต real-time จาก GPS · 4 พนักงานอยู่ในร้าน' },
+    payroll:     { t: 'สรุปเงินเดือนรายเดือน', s: 'พฤษภาคม 2569 · 6 พนักงาน' },
+    withdrawals: { t: 'คำขอเบิกเงิน', s: 'รออนุมัติ 2 คำขอ · จ่ายแล้ว 2 คำขอเดือนนี้' },
+    staff:       { t: 'พนักงานทั้งหมด', s: `${DATA.staff.length} คน · ${branch}` },
+    incentive:   { t: 'ตั้งค่ากฎ Incentive', s: 'ปรับวิธีคำนวณโบนัสจากแต้มขาย' },
+    reports:     { t: 'รายงานและส่งออก', s: 'ดาวน์โหลดข้อมูลเป็น CSV / Excel' },
+  };
+
+  const view = {
+    overview:    <OverviewSection/>,
+    payroll:     <PayrollSection/>,
+    withdrawals: <WithdrawalsSection/>,
+    staff:       <StaffSection/>,
+    incentive:   <IncentiveSection/>,
+    reports:     <ReportsSection/>,
+  }[tab];
+
+  return (
+    <div style={{
+      width: 1280, height: 800, display: 'flex', background: THEME.c.appBg,
+      fontFamily: THEME.font, color: THEME.c.ink, borderRadius: 16, overflow: 'hidden',
+      boxShadow: '0 30px 80px rgba(20, 35, 65, 0.10), 0 0 0 1px rgba(20, 35, 65, 0.06)',
+    }}>
+      <Sidebar active={tab} onChange={setTab} branch={branch} branches={branches} onBranchChange={setBranch}/>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <Topbar title={titles[tab].t} subtitle={titles[tab].s}/>
+        <div style={{ flex: 1, overflow: 'auto', background: THEME.c.appBg }}>
+          {view}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { AdminApp, PayrollSection, WithdrawalsSection, StaffSection, IncentiveSection, ReportsSection });
+</script>
+
+<script type="text/babel" data-presets="env,react">
+function App() {
+  return (
+    <DesignCanvas defaultZoom={0.62}>
+      <DCSection id="employee" title="แอปพนักงาน · iPhone" subtitle="ระบบเช็คอิน เบิกเงิน และจัดการแต้ม (ภาษาไทย)">
+        <DCArtboard id="login" label="01 · เข้าสู่ระบบ" width={420} height={892}>
+          <MobileApp initialScreen="login-demo"/>
+        </DCArtboard>
+        <DCArtboard id="home" label="02 · หน้าหลัก (พร้อมเริ่มกะ)" width={420} height={892}>
+          <MobileApp initialScreen="home"/>
+        </DCArtboard>
+        <DCArtboard id="checkin" label="03 · เช็คอิน (GPS + แผนที่)" width={420} height={892}>
+          <MobileApp initialScreen="checkin"/>
+        </DCArtboard>
+        <DCArtboard id="working" label="04 · กำลังทำงาน" width={420} height={892}>
+          <MobileApp initialScreen="home" autoCheckin/>
+        </DCArtboard>
+        <DCArtboard id="checkout" label="05 · เช็คเอาท์ + บันทึกแต้ม" width={420} height={892}>
+          <MobileApp initialScreen="checkout" autoCheckin/>
+        </DCArtboard>
+        <DCArtboard id="history" label="06 · ประวัติการเข้างาน" width={420} height={892}>
+          <MobileApp initialScreen="history"/>
+        </DCArtboard>
+        <DCArtboard id="withdraw" label="07 · เลือกวันเบิกเงิน" width={420} height={892}>
+          <MobileApp initialScreen="withdraw"/>
+        </DCArtboard>
+        <DCArtboard id="withdraw-summary" label="08 · สรุปเบิกเงิน + ก็อปข้อความ" width={420} height={892}>
+          <MobileApp initialScreen="withdraw-summary"/>
+        </DCArtboard>
+        <DCArtboard id="notifications" label="09 · การแจ้งเตือน" width={420} height={892}>
+          <MobileApp initialScreen="notifications"/>
+        </DCArtboard>
+        <DCArtboard id="profile" label="10 · โปรไฟล์และตั้งค่า" width={420} height={892}>
+          <MobileApp initialScreen="profile"/>
+        </DCArtboard>
+      </DCSection>
+
+      <DCSection id="admin" title="แดชบอร์ดผู้ดูแล · เดสก์ท็อป" subtitle="หน้าเว็บสำหรับเจ้าของร้าน · 1280 × 800">
+        <DCArtboard id="admin-overview" label="ภาพรวมวันนี้" width={1280} height={800}>
+          <AdminApp initialTab="overview"/>
+        </DCArtboard>
+        <DCArtboard id="admin-payroll" label="สรุปเงินเดือน" width={1280} height={800}>
+          <AdminApp initialTab="payroll"/>
+        </DCArtboard>
+        <DCArtboard id="admin-withdraw" label="อนุมัติเบิกเงิน" width={1280} height={800}>
+          <AdminApp initialTab="withdrawals"/>
+        </DCArtboard>
+        <DCArtboard id="admin-staff" label="พนักงาน + ตั้งค่าค่าแรง" width={1280} height={800}>
+          <AdminApp initialTab="staff"/>
+        </DCArtboard>
+        <DCArtboard id="admin-incentive" label="กฎ Incentive" width={1280} height={800}>
+          <AdminApp initialTab="incentive"/>
+        </DCArtboard>
+        <DCArtboard id="admin-reports" label="รายงาน + ส่งออก Excel" width={1280} height={800}>
+          <AdminApp initialTab="reports"/>
+        </DCArtboard>
+      </DCSection>
+    </DesignCanvas>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# Source bundle from Claude Design (extracted, kept locally only)
+HR/
+HR.zip
+
+# Probe artifact from earlier debugging
+_design_dump.html
+
+# Claude Code local config + dev-only HTTP server
+.claude/
+
+# OS junk
+Thumbs.db
+.DS_Store
